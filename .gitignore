@@ -1,1 +1,10 @@
 node_modules
+.env
+.env.local
+.env.example
+dist/
+coverage/
+src/generated/
+PLANO.md
+*.tsbuildinfo
+pnpm-debug.log*

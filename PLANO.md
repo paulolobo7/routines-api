@@ -1,575 +1,125 @@
-# 🏗️ Plano de Arquitetura Backend — Routines
+# Plano de implementação full stack — Routines
 
----
+Atualizado em 05/08/2026. Este documento substitui o plano legado de JWT manual e deve ser lido junto do [roadmap canônico](../routines/docs/ROADMAP.md).
 
-## 📌 Repositório Separado ou Junto?
+## Objetivo
 
-**✅ Cria um repositório separado: `routines-api`**
+Evoluir o Routines de uma aplicação local de Pomodoro para um produto com contas, dados sincronizados e uma API segura, sem perder os dados existentes do navegador.
 
-| Motivo | Detalhe |
+## Como implementaremos
+
+O trabalho acontece em blocos pequenos e verificáveis. Antes de editar, explicamos qual arquivo será alterado, o que ele passa a fazer e o motivo da mudança. Depois de cada bloco, explicamos cada trecho novo, validamos o resultado com os comandos adequados e só então seguimos para o próximo.
+
+Não introduzimos código, dependências ou mudanças de infraestrutura fora do bloco combinado. Se uma decisão de produto, segurança ou arquitetura exigir escolha, ela é apresentada antes da implementação.
+
+## Estado atual verificado
+
+| Área | Estado |
 |---|---|
-| **Conflito de stack** | Frontend é Next.js com `pnpm`, deploy automático na Vercel — misturar Node.js/Express nele quebra scripts e dependências |
-| **Deploys independentes** | Frontend continua na Vercel sem mudança, backend vai para Railway/Render/VPS |
-| **Histórico limpo** | Commit de feature de auth não aparece misturado com commit de componente React |
-| **Profissionalismo** | É exatamente o que você encontra no mercado — repositórios por serviço |
+| Front-end | Next.js 16 funcional; tarefas, timer, estatísticas e configurações persistem em `localStorage`. |
+| API | Repositório separado com Fastify, Prisma e infraestrutura inicial de dependências; ainda não possui `src/`, schema Prisma ou migrations. |
+| Banco local | `compose.yaml` e `.env.example` existem na API; Docker está disponível no WSL, mas o banco do Routines ainda não foi iniciado. |
+| Autenticação | Ainda não implementada; Better Auth não está instalado. |
 
-```
-paulolobo7/routines      → frontend (já existe ✅)
-paulolobo7/routines-api  → backend   (criar     🆕)
-```
+## Decisões vigentes
 
----
+- Manter `routines` (Next.js) e `routines-api` (Fastify) como repositórios separados.
+- Usar PostgreSQL 16 em Docker no desenvolvimento e PostgreSQL gerenciado em produção.
+- Usar Better Auth com adapter Prisma dentro da API Fastify.
+- Usar e-mail/senha inicialmente, sessões por cookies `HttpOnly` e o cliente oficial no Next.js.
+- A API valida sessão e ownership em toda rota de domínio; o front-end apenas melhora a navegação e a experiência.
+- Continuar com `fetch` nativo, `credentials: 'include'` e CORS restritivo.
+- Migrar dados do `localStorage` de maneira opcional, confirmada pelo usuário e reversível enquanto houver fallback.
 
-## 1. 🔍 Entendimento do Projeto
+Não implementar `bcrypt`, `jsonwebtoken`, access tokens, refresh tokens, secrets JWT ou uma tabela `RefreshToken` próprios. Better Auth é a autoridade de credenciais, sessão, logout e revogação. Verificação de e-mail e recuperação de senha ficam para depois da escolha de um provedor transacional; não bloqueiam cadastro e login iniciais.
 
-### O que o projeto faz
-O **Routines** é um app de produtividade com:
+## Arquitetura-alvo
 
-- **⏱ Timer Pomodoro** — sessões de foco (25min), pausa curta (5min), pausa longa (15min) com transição automática e progresso visual circular
-- **📋 Gerenciamento de Tarefas** — CRUD completo, cada tarefa rastreia pomodoros necessários, completados e tempo total investido
-- **📊 Estatísticas** — tempo focado hoje, streak de dias, média diária e gráfico dos últimos 7 dias
-- **⚙️ Configurações** — durações customizáveis por modo
-- **Extras** — dark mode, atalhos de teclado, notificações push/sonoras, layout responsivo com bottom nav no mobile
-
-### Estado atual: 100% frontend, zero backend
-Todos os dados vivem no `localStorage` via o hook customizado `useStorage`, usando chaves:
-```
-routines:tasks        → lista de tarefas
-routines:sessions     → histórico de sessões
-routines:settings     → configurações do timer
-routines:activeTask   → tarefa vinculada ao timer atual
+```text
+Browser
+  └─ Next.js 16 (UI, timer local durante a contagem, authClient)
+       └─ HTTPS com cookies e credentials: include
+            └─ Fastify (API REST, regras de domínio e ownership)
+                 ├─ Better Auth (sessões e credenciais)
+                 └─ Prisma → PostgreSQL
 ```
 
-### Peças de backend completamente ausentes
+Os modelos de autenticação (`user`, `session`, `account` e `verification`) vêm do schema do Better Auth. O domínio adiciona `Task`, `TimerSettings` e `FocusSession`, todos vinculados ao usuário. Datas ficam em UTC; a apresentação usa o timezone configurado do usuário.
 
-- **Sem autenticação** — não existe conceito de usuário
-- **Sem persistência real** — limpar o browser apaga tudo
-- **Sem sincronização** — desktop e celular são universos isolados
-- **Sem API** — o frontend não consome nenhum endpoint
-- **Sem validação server-side** — toda lógica está no cliente
-- **Sem banco de dados** — impossível análise histórica ou backup
+## Roadmap por dependências
 
-### Entidades já identificadas no código
-Extraídas diretamente de `src/types/index.ts`:
-```
-Task     → id, title, pomodorosNeeded, pomodorosCompleted,
-           timeSpentMinutes, completed, createdAt
+### Fase 0 — Decisões e documentação
 
-Session  → id, type (focus/shortBreak/longBreak),
-           durationMinutes, completedAt, taskId?
+- [x] Definir API Fastify separada.
+- [x] Definir PostgreSQL em Docker local e gerenciado em produção.
+- [x] Definir Better Auth + Prisma e migração gradual do `localStorage`.
+- [x] Documentar contratos, ambiente, segurança e estratégia de testes.
 
-TimerSettings → focusDuration, shortBreakDuration, longBreakDuration
-```
+### Fase 1 — Fundação da API
 
-### Como o frontend vai interagir com o backend
+Bloqueio atual: habilitar a integração do Docker Desktop com esta distribuição WSL.
 
-- Os hooks `useStats`, `useActiveTask` e `useSettings` serão refatorados para chamar a API via `fetch`/`axios` em vez de ler o `localStorage`
-- **Access Token JWT** ficará em memória no frontend (estado React)
-- **Refresh Token** ficará em cookie `httpOnly` — inacessível via JavaScript
-- Toda a lógica de cálculo de estatísticas de `useStats.ts` (streak, médias, gráfico 7 dias) migra para o backend — o frontend só recebe os dados já calculados
+1. Confirmar `docker compose` e subir o PostgreSQL com `compose.yaml`.
+2. Instalar Better Auth e configurar `BETTER_AUTH_SECRET` e `BETTER_AUTH_URL`.
+3. Criar o schema Prisma com o schema gerado do Better Auth e os modelos de domínio.
+4. Gerar o Prisma Client e aplicar a primeira migration somente no banco local.
+5. Criar a composição Fastify, validação de ambiente, CORS, Helmet, rate limit, logs e `GET /health`.
+6. Adicionar lint, typecheck e testes básicos de inicialização/health check.
 
----
+Aceite: build, migration e health check funcionam contra PostgreSQL local.
 
-## 2. 🏛️ Arquitetura do Backend
+### Fase 2 — Autenticação
 
-### Tipo: Monolito Modular
-Escolha certa para o escopo atual — simples de desenvolver e fazer deploy, mas com módulos bem separados que permitem extração futura se necessário.
+1. Montar Better Auth em `GET|POST /api/auth/*` na API Fastify.
+2. Configurar `trustedOrigins`, CORS com a origem exata do front-end e cookies seguros para o ambiente.
+3. Criar `authClient` e telas mínimas de cadastro, login e logout no Next.js.
+4. Proteger uma rota de domínio com `auth.api.getSession`; sessão ausente retorna 401 e recurso de outro usuário retorna 404.
+5. Testar cadastro, login, logout, sessão inválida, rate limit e não enumeração de contas.
 
-### Framework: **Fastify**
+Aceite: não há token ou credencial no `localStorage`; o usuário autenticado mantém sessão por cookie e não acessa recursos de outro usuário.
 
-- 2-3x mais rápido que Express em benchmarks
-- Suporte nativo a TypeScript
-- Sistema de plugins robusto (`@fastify/helmet`, `@fastify/rate-limit`, `@fastify/swagger`, `@fastify/cookie`)
-- Alternativa válida: **Express** (mais familiar, igualmente funcional para este projeto)
+### Fase 3 — Piloto de tarefas
 
-### Estrutura de Pastas
+1. Implementar CRUD de tarefas com filtros por `userId` obtido da sessão, nunca do corpo da requisição.
+2. Criar o cliente HTTP tipado no front-end e conectar somente tarefas primeiro.
+3. Oferecer importação explícita de `routines:tasks`, com validação, prévia e operação idempotente.
+4. Manter o fallback local até a confirmação de importação e testar dois usuários distintos.
 
-```
-routines-api/
-│
-├── src/
-│   ├── modules/
-│   │   ├── auth/
-│   │   │   ├── auth.controller.ts    ← recebe request, devolve response
-│   │   │   ├── auth.service.ts       ← lógica de negócio
-│   │   │   ├── auth.repository.ts    ← única camada que usa o Prisma
-│   │   │   ├── auth.routes.ts        ← define rotas e seus middlewares
-│   │   │   └── auth.schema.ts        ← schemas Zod de validação
-│   │   ├── users/
-│   │   │   └── (mesma estrutura)
-│   │   ├── tasks/
-│   │   │   └── (mesma estrutura)
-│   │   ├── sessions/
-│   │   │   └── (mesma estrutura)
-│   │   └── settings/
-│   │       └── (mesma estrutura)
-│   │
-│   ├── shared/
-│   │   ├── middlewares/
-│   │   │   ├── auth.middleware.ts       ← verifica e decodifica JWT
-│   │   │   ├── validate.middleware.ts   ← aplica schemas Zod genericamente
-│   │   │   └── rateLimiter.middleware.ts
-│   │   ├── errors/
-│   │   │   ├── AppError.ts              ← classe base de erros
-│   │   │   └── errorHandler.ts          ← handler global centralizado
-│   │   └── utils/
-│   │       ├── hash.ts                  ← helpers bcrypt
-│   │       └── jwt.ts                   ← helpers sign/verify
-│   │
-│   ├── config/
-│   │   ├── env.ts          ← valida variáveis de ambiente com Zod ao iniciar
-│   │   ├── database.ts     ← instância singleton do PrismaClient
-│   │   └── cors.ts
-│   │
-│   └── server.ts           ← entry point: registra plugins, rotas, sobe servidor
-│
-├── prisma/
-│   ├── schema.prisma
-│   └── migrations/
-│
-├── .env                    ← nunca commitado
-├── .env.example            ← sempre commitado, serve de documentação
-├── docker-compose.yml      ← desenvolvimento
-├── docker-compose.prod.yml ← produção
-├── Dockerfile
-└── package.json
-```
+Aceite: cada usuário lê e altera somente as próprias tarefas, sem perda dos dados locais existentes.
 
-### Separação de Camadas
+### Fase 4 — Sessões, estatísticas e configurações
 
-| Camada | Responsabilidade | O que NUNCA deve fazer |
-|---|---|---|
-| **Controller** | Receber request → chamar service → retornar response | Ter lógica de negócio |
-| **Service** | Toda a lógica de negócio e regras | Acessar o banco diretamente |
-| **Repository** | Única camada que usa Prisma e faz queries | Ter lógica de negócio |
-| **Schema (Zod)** | Definir e validar formato dos inputs | Ser chamado dentro do service |
-| **Middleware** | Auth, validação e rate-limit transversais | Conter lógica de domínio |
+1. Implementar `POST /sessions` com chave de idempotência para impedir métricas duplicadas.
+2. Mover cálculo de stats para a API, com timezone do perfil definido.
+3. Migrar `TimerSettings` e depois o histórico de sessões.
+4. Remover fallbacks de domínio somente após estabilidade e confirmação do usuário.
 
-### Como o Prisma será usado
+O timer em andamento, preferências visuais, notificações e estado temporário de interface continuam locais.
 
-- **Instância singleton** em `config/database.ts` — evita múltiplas conexões com hot-reload em dev
-- Todas as queries **encapsuladas nos repositories** — se precisar trocar o ORM, só essa camada muda
-- **Migrations versionadas** em `prisma/migrations/` — rastreáveis via git
-- `prisma generate` incluído no script de build
-- `prisma studio` disponível em desenvolvimento para inspecionar dados
+### Fase 5 — Qualidade e deploy
 
----
+1. Cobrir fluxos críticos com testes unitários, integração Fastify e E2E.
+2. Criar CI com install congelado, lint, typecheck, testes e build em cada repositório.
+3. Publicar API e PostgreSQL gerenciado, aplicar migrations de produção e configurar backups/monitoramento.
+4. Validar cookies, CORS e sessão nos domínios HTTPS de produção antes da divulgação.
 
-## 3. 🔐 Sistema de Autenticação
+## Contrato inicial da API
 
-### Fluxo de Registro
+| Rotas | Proteção |
+|---|---|
+| `GET /health` | pública |
+| `GET|POST|PATCH|DELETE /tasks` | sessão + ownership |
+| `GET|PUT /settings` | sessão |
+| `GET|POST /sessions`, `GET /sessions/stats` | sessão + ownership quando houver task |
+| `GET|POST /api/auth/*` | handler do Better Auth |
 
-1. Frontend envia `POST /auth/register` com `{ name, email, password, confirmPassword }`
-2. Middleware Zod valida os campos (detalhes abaixo)
-3. Service verifica se o email já existe no banco
-4. Se existe → `409 Conflict`
-5. `bcrypt.hash(password, 12)` gera o hash
-6. Cria usuário no banco
-7. Cria `TimerSettings` padrão (25/5/15) automaticamente para o usuário
-8. Gera Access Token + Refresh Token
-9. Refresh Token salvo no banco, enviado como cookie `httpOnly`
-10. Access Token retornado no body
+As respostas de domínio usam `{ data }`; erros usam `{ error: { code, message, details?, requestId } }`. A API nunca aceita `userId` vindo do cliente, registra segredos nos logs ou usa CORS com `*` junto de cookies.
 
-### Fluxo de Login
+## Referências internas
 
-1. Frontend envia `POST /auth/login` com `{ email, password }`
-2. Middleware Zod valida os campos
-3. Service busca usuário pelo email
-4. **Se não existe** → `401` com mensagem **genérica** — nunca revelar se o email existe
-5. `bcrypt.compare(password, hash)` — se não bate → mesmo `401` genérico
-6. Gera Access Token (**15 min**) e Refresh Token (**7 dias**)
-7. Refresh Token salvo na tabela `RefreshToken`
-8. Refresh Token no cookie `httpOnly; Secure; SameSite=Strict`
-9. Access Token no body da response
-
-### Fluxo de Refresh Token
-
-1. Access Token expira → frontend detecta `401` na próxima request
-2. Faz `POST /auth/refresh` — sem body, o cookie é enviado automaticamente pelo browser
-3. Servidor lê cookie, verifica assinatura com `JWT_REFRESH_SECRET`
-4. Busca token no banco — checa se não está revogado e não expirou
-5. Gera novo Access Token → retorna no body
-6. Frontend atualiza o token em memória e refaz a request original
-
-### Fluxo de Logout
-
-1. `POST /auth/logout`
-2. Marca Refresh Token atual como `revoked = true` no banco
-3. Limpa o cookie no browser
-4. Frontend descarta Access Token da memória
-
-### Validações Zod
-
-**Registro:**
-- `name` — string, 2–100 caracteres
-- `email` — formato válido, transformado para lowercase
-- `password` — mínimo 8 chars, pelo menos 1 letra e 1 número
-- `confirmPassword` — idêntico ao `password` (validação cruzada com `.refine()`)
-
-**Login:**
-- `email` — formato válido
-- `password` — string não vazia (sem regras de complexidade aqui — é autenticação, não criação)
-
-### Estratégia de Senha e Token
-
-- **bcrypt** com `saltRounds = 12` — balanço ideal entre segurança (~250ms/hash) e performance
-- **Duas chaves JWT separadas** no `.env`: `JWT_ACCESS_SECRET` e `JWT_REFRESH_SECRET`
-- Payload do Access Token: `{ sub: userId, email, iat, exp }` — sem dados sensíveis
-- Ao trocar senha → todos os Refresh Tokens do usuário são revogados — força re-login em todos os dispositivos
-- Campo `passwordHash` **nunca** retornado em nenhuma response da API
-
----
-
-## 4. 🗄️ Design do Banco de Dados
-
-### Entidades e Campos Principais
-
-**User**
-- `id` (UUID), `name`, `email` (único), `passwordHash`, `createdAt`, `updatedAt`
-
-**Task**
-- `id` (UUID), `userId` (FK), `title`, `pomodorosNeeded`, `pomodorosCompleted`, `timeSpentMinutes`, `completed`, `createdAt`, `updatedAt`
-
-**Session**
-- `id` (UUID), `userId` (FK), `taskId` (FK, opcional), `type` (enum: `FOCUS`, `SHORT_BREAK`, `LONG_BREAK`), `durationMinutes`, `completedAt`
-
-**TimerSettings**
-- `id` (UUID), `userId` (FK, único — relação 1:1), `focusDuration` (default 25), `shortBreakDuration` (default 5), `longBreakDuration` (default 15), `updatedAt`
-
-**RefreshToken**
-- `id` (UUID), `userId` (FK), `token` (hash do token), `expiresAt`, `revoked` (boolean), `createdAt`
-
-### Mapa de Relacionamentos
-
-```
-User ──────< Task            (1 → N)
-User ──────< Session         (1 → N)
-User ──────1 TimerSettings   (1 → 1)
-User ──────< RefreshToken    (1 → N)
-Task ──────< Session         (1 → N, opcional)
-```
-
-### Índices de Performance Necessários
-
-- `Session (userId, completedAt)` — composto — queries de stats filtram por usuário + período
-- `Session (userId, type)` — composto — filtragem por tipo de sessão
-- `Task (userId, completed)` — composto — listagem de tarefas ativas vs. concluídas
-- `RefreshToken (userId, revoked)` — busca de tokens válidos por usuário
-
-### Considerações Importantes
-
-- **Cascade delete** em todas as relações a partir de `User` — deletar conta remove todos os dados
-- `TimerSettings` criado automaticamente no registro via `upsert`
-- **UUIDs** em vez de IDs sequenciais — evita enumeração de recursos (`/tasks/1`, `/tasks/2`...)
-- `type` de Session como **enum nativo do PostgreSQL** via Prisma
-
----
-
-## 5. 🌐 Design da API
-
-### Estilo: REST
-GraphQL seria overkill aqui. REST com recursos bem definidos é suficiente, mais simples de implementar, debugar e documentar.
-
-### Endpoints
-
-**Auth — rotas públicas**
-```
-POST  /auth/register    → criar conta
-POST  /auth/login       → autenticar, obter tokens
-POST  /auth/logout      → revogar refresh token
-POST  /auth/refresh     → renovar access token via cookie
-```
-
-**Users — protegidas**
-```
-GET    /users/me        → perfil do usuário logado
-PATCH  /users/me        → atualizar nome ou email
-DELETE /users/me        → deletar conta e todos os dados
-```
-
-**Tasks — protegidas**
-```
-GET    /tasks           → listar tarefas (?completed=false&page=1&limit=20)
-POST   /tasks           → criar tarefa
-GET    /tasks/:id       → detalhes de uma tarefa
-PATCH  /tasks/:id       → atualizar tarefa (parcial)
-DELETE /tasks/:id       → deletar tarefa
-```
-
-**Sessions — protegidas**
-```
-POST  /sessions         → registrar sessão completada
-GET   /sessions         → listar sessões (?from=&to=&type=&taskId=)
-GET   /sessions/stats   → retornar StatsData calculado no backend
-```
-
-**Settings — protegidas**
-```
-GET  /settings          → buscar configurações do timer
-PUT  /settings          → criar ou atualizar (upsert)
-```
-
-### Padrão de Response
-
-**Sucesso com dado único:**
-```json
-{
-  "data": { "id": "uuid", "title": "Estudar TypeScript", "completed": false },
-  "message": "Tarefa criada com sucesso"
-}
-```
-
-**Sucesso com lista:**
-```json
-{
-  "data": [ "..." ],
-  "meta": { "total": 42, "page": 1, "perPage": 20, "totalPages": 3 }
-}
-```
-
-**Erro de validação (400):**
-```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Dados inválidos",
-    "details": [
-      { "field": "email", "message": "Email inválido" },
-      { "field": "password", "message": "Mínimo 8 caracteres" }
-    ]
-  }
-}
-```
-
-**Erro de auth (401) / Não encontrado (404) / Interno (500):**
-```json
-{
-  "error": {
-    "code": "UNAUTHORIZED",
-    "message": "Credenciais inválidas"
-  }
-}
-```
-
-### Estratégia de Error Handling
-
-- Classe `AppError` com `statusCode`, `code` (enum string) e `message`
-- **Handler global centralizado** captura todos os erros e formata a response de forma consistente
-- Erros do Prisma mapeados para HTTP legível:
-  - `P2002` unique constraint → `409 Conflict`
-  - `P2025` record not found → `404 Not Found`
-- Erros inesperados **logados no servidor** (com `pino`), retornados como `500` genérico — stack trace nunca vaza para o cliente em produção
-
----
-
-## 6. ✅ Camada de Validação (Zod)
-
-### Onde a validação acontece
-**Exclusivamente no middleware**, antes do controller ser chamado. O controller recebe dados já validados e tipados — nunca verifica campos manualmente. O service confia nos dados que chegam.
-
-### Estrutura dos Schemas
-Cada módulo tem seu `*.schema.ts` com schemas por operação:
-
-- `taskBaseSchema` — define todos os campos possíveis
-- `createTaskSchema` — igual ao base (campos obrigatórios)
-- `updateTaskSchema` — versão `.partial()` do base (todos opcionais)
-- `taskParamsSchema` — valida que `id` em params é UUID válido
-- `taskQuerySchema` — valida query params (`completed`, `page`, `limit`)
-
-### Middleware de Validação Genérico
-
-- Um único `validate(schema, target)` onde `target` é `body`, `params` ou `query`
-- Elimina duplicação — não repete lógica de validação em cada rota
-- Em erro → interrompe a cadeia e retorna `400` com detalhes por campo
-
-### Validação de Variáveis de Ambiente
-
-- `config/env.ts` valida todas as vars obrigatórias **ao iniciar o servidor**
-- Se qualquer var faltando ou incorreta → **servidor não sobe** e informa qual está errada
-- Previne o servidor subir em estado inválido e gerar erros obscuros em runtime
-
-### Reúso
-
-- Schemas base definidos uma vez, compostos via `.partial()`, `.pick()`, `.omit()`
-- Tipos TypeScript **inferidos diretamente dos schemas Zod** (`z.infer<typeof schema>`) — zero duplicação entre schema e tipo TypeScript
-
----
-
-## 7. 🐳 Configuração Docker
-
-### `docker-compose.yml` — Desenvolvimento
-
-- **Serviço `api`:**
-  - Volume do código montado (hot-reload com `tsx watch`)
-  - Porta `3333` exposta pro host
-  - Depende do serviço `db` estar saudável (`healthcheck`)
-  - Roda `prisma migrate dev` automaticamente ao iniciar
-- **Serviço `db`:**
-  - PostgreSQL 16 Alpine
-  - Porta `5432` exposta pro host — permite Prisma Studio localmente
-  - Volume nomeado `postgres_data` — dados persistem entre `docker-compose down/up`
-- Rede interna compartilhada — `api` conecta ao `db` pelo hostname `db`
-
-### `docker-compose.prod.yml` — Produção
-
-- Serviço `api`: build via `Dockerfile`, sem volumes de código, sem hot-reload
-- Serviço `db`: **sem porta exposta** — banco inacessível de fora da rede Docker
-- Restart policy `always` em ambos
-
-### `Dockerfile` — Build Multi-Stage
-
-- **Stage 1 (builder):** instala deps, compila TypeScript, gera Prisma Client
-- **Stage 2 (runner):** imagem Alpine limpa, copia só os artefatos buildados — imagem final ~150MB vs ~600MB sem multi-stage
-- Roda como **usuário não-root** por segurança
-
-### Variáveis de Ambiente
-
-**`.env`** — nunca commitado, no `.gitignore`
-```
-DATABASE_URL=postgresql://routines:senha@db:5432/routines_db
-JWT_ACCESS_SECRET=valor-aleatorio-forte-minimo-32-chars
-JWT_REFRESH_SECRET=outro-valor-diferente-minimo-32-chars
-PORT=3333
-NODE_ENV=development
-CORS_ORIGIN=http://localhost:3000
-BCRYPT_SALT_ROUNDS=12
-ACCESS_TOKEN_EXPIRY=15m
-REFRESH_TOKEN_EXPIRY=7d
-```
-
-**`.env.example`** — sempre commitado, serve de documentação para o time:
-```
-DATABASE_URL=
-JWT_ACCESS_SECRET=
-JWT_REFRESH_SECRET=
-PORT=
-NODE_ENV=
-CORS_ORIGIN=
-BCRYPT_SALT_ROUNDS=
-ACCESS_TOKEN_EXPIRY=
-REFRESH_TOKEN_EXPIRY=
-```
-
----
-
-## 8. 🔒 Considerações de Segurança
-
-### Armazenamento de Senhas
-
-- `bcrypt` com `saltRounds = 12` — sem discussão
-- Nunca logar senhas ou hashes em nenhuma circunstância
-- Campo `passwordHash` nunca incluído em nenhuma response
-
-### Validação de Input
-
-- Zod no middleware valida **todos** os inputs antes de chegar ao banco
-- Prisma usa queries parametrizadas por padrão — **zero risco de SQL Injection**
-- Nunca confiar no `userId` vindo do body — sempre pegar do JWT decodificado pelo middleware
-
-### Rate Limiting
-
-- **Rotas de auth** — limite agressivo: `5 tentativas por IP a cada 15 minutos`
-- **Rotas gerais** — limite padrão: `100 requests por minuto por usuário autenticado`
-- Implementado via `@fastify/rate-limit` (ou `express-rate-limit` para Express)
-
-### CORS
-
-- `CORS_ORIGIN` no `.env` com o domínio exato do frontend
-- Em produção, **nunca** usar `*`
-- Headers permitidos: `Content-Type`, `Authorization`
-- Credentials: `true` (necessário para os cookies de Refresh Token funcionarem)
-
-### Headers de Segurança
-
-**`@fastify/helmet`** configura automaticamente:
-- `X-Content-Type-Options: nosniff`
-- `X-Frame-Options: DENY`
-- `Strict-Transport-Security`
-- `Content-Security-Policy`
-
-### Proteções Adicionais
-
-- Refresh Token em cookie `httpOnly; Secure; SameSite=Strict` — inacessível via JavaScript, protege contra XSS e CSRF simultaneamente
-- IDs como UUID — sem enumeração de recursos
-- Mensagens de erro de auth **sempre genéricas** — nunca revelar se email existe
-- Ao trocar senha → invalidar todos os Refresh Tokens ativos do usuário
-
----
-
-## 9. 🗺️ Roadmap de Desenvolvimento
-
-### 🏁 Fase 1 — Fundação (Semana 1)
-
-- [ ] Criar `routines-api`, configurar TypeScript + Fastify + ESLint + Prettier
-- [ ] Configurar Docker Compose com PostgreSQL
-- [ ] Configurar Prisma com schema inicial (User, Task), rodar primeira migration
-- [ ] Configurar validação de `.env` com Zod em `config/env.ts`
-- [ ] Implementar `POST /auth/register` e `POST /auth/login` com bcrypt + JWT
-- [ ] Implementar middleware de autenticação (verificação de JWT)
-
-### 🔐 Fase 2 — Tasks + Integração Frontend (Semana 2)
-
-- [ ] CRUD completo de Tasks com validação Zod
-- [ ] Error handler global com todos os erros do Prisma mapeados
-- [ ] Rate limiting nas rotas de auth
-- [ ] CORS e Helmet configurados
-- [ ] **Integrar com o frontend** — substituir `useStorage` de tasks por chamadas à API
-- [ ] Testar o ciclo completo: login → criar task → editar → deletar
-
-### 📊 Fase 3 — Sessions + Stats (Semana 3)
-
-- [ ] Migration adicionando entidades `Session` e índices de performance
-- [ ] `POST /sessions` — registrar sessão completada
-- [ ] `GET /sessions/stats` — calcular e retornar StatsData no backend (migrar lógica de `useStats.ts`)
-- [ ] Integrar estatísticas no frontend
-- [ ] `POST /auth/refresh` e `POST /auth/logout`
-
-### ⚙️ Fase 4 — Settings + Polish (Semana 4)
-
-- [ ] `TimerSettings` com `upsert` (`GET /settings`, `PUT /settings`)
-- [ ] Documentação automática da API com `@fastify/swagger`
-- [ ] Logs estruturados com `pino`
-- [ ] Dockerfile multi-stage pronto para produção
-- [ ] Testes de integração nas rotas críticas (auth + tasks)
-
-### 🚀 Fase 5 — Deploy
-
-- [ ] Subir backend no Railway ou Render
-- [ ] Configurar variáveis de ambiente de produção
-- [ ] Apontar frontend para URL da API em produção
-- [ ] Monitorar logs na primeira semana em produção
-
----
-
-## 10. 💡 Sugestões e Melhorias
-
-### Ferramentas Adicionais Recomendadas
-
-| Ferramenta | Uso | Prioridade |
-|---|---|---|
-| **Fastify** | Framework HTTP | Alta — substitui Express |
-| **pino** | Logging estruturado | Alta — integrado ao Fastify |
-| **@fastify/helmet** | Headers de segurança | Alta |
-| **@fastify/rate-limit** | Rate limiting | Alta (auth especialmente) |
-| **@fastify/swagger** | Documentação automática da API | Média |
-| **@fastify/cookie** | Manipulação de cookies (Refresh Token) | Alta |
-| **vitest** | Testes unitários | Média |
-| **supertest** | Testes de integração HTTP | Média |
-| **Redis** | Cache de stats + storage de Refresh Tokens | Baixa (fase futura) |
-
-### Performance
-
-- **Índices compostos** no banco para as queries de estatísticas — são as mais pesadas (varrem histórico de sessões por usuário + período)
-- `GET /sessions/stats` pode ser **cacheado por 5 minutos** por usuário — estatísticas não precisam ser calculadas em tempo real a cada request
-- Se o volume crescer: **Redis** para cache de stats e para armazenar Refresh Tokens (mais adequado que banco relacional para dados temporários com TTL)
-
-### Escalabilidade Futura
-
-- Arquitetura stateless com JWT permite **múltiplas instâncias** do servidor sem compartilhar estado de sessão
-- Estrutura modular permite **extrair módulos** (ex: `sessions`) para microsserviços se o volume justificar
-- UUIDs facilitam **sharding** futuro do banco
-- Se quiser adicionar **compartilhamento de rotinas** ou **times**, a estrutura suporta adicionar entidades `Workspace` e `WorkspaceMember` sem quebrar o que existe
-
----
-
-> **Resumo executivo:** O Routines é um frontend maduro e bem estruturado que precisa de um backend do zero. A prioridade é **autenticação + tasks** (substitui o `localStorage` imediatamente e entrega valor real ao usuário), seguido de **sessions e stats no servidor**. Stack: **Fastify + Prisma + PostgreSQL + Zod + Docker**, em repositório separado `routines-api`. Estimativa realista para MVP funcional: **2 a 3 semanas** de desenvolvimento solo consistente.
+- [Roadmap](../routines/docs/ROADMAP.md)
+- [Autenticação](../routines/docs/architecture/AUTHENTICATION.md)
+- [Arquitetura da API](../routines/docs/architecture/BACKEND-ARCHITECTURE.md)
+- [Modelo de dados](../routines/docs/architecture/database-erd.md)
+- [Design da API](../routines/docs/api/API-DESIGN.md)
+- [Migração de localStorage](../routines/docs/api/LOCAL-STORAGE-MIGRATION.md)
