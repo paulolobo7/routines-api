@@ -2,6 +2,8 @@
 
 Guia de padrões e decisões do projeto. Seguir estritamente — não inventar nada fora daqui sem avisar o dev.
 
+> Fonte detalhada: pasta `docs/` (`api-technical-docs.md`, `api-roadmap.md`, `api-local-setup.md`, `api-docker-setup.md`, `api-skills-and-observations.md`). Este arquivo resume as decisões canônicas; em caso de dúvida de detalhe, checar `docs/`.
+
 ---
 
 ## Stack
@@ -14,10 +16,9 @@ Guia de padrões e decisões do projeto. Seguir estritamente — não inventar n
 | ORM | Prisma |
 | Banco | PostgreSQL 16 (via Docker) |
 | Validação | Zod (exclusivamente no middleware) |
-| Auth | JWT — access token em memória, refresh token em cookie httpOnly |
-| Hash | bcrypt (saltRounds = 12) |
+| Auth | **Better Auth** — sessão via cookie `HttpOnly` (substituiu o plano antigo de JWT manual access/refresh) |
 | Package manager | pnpm |
-| Testes | ❌ fora do escopo atual |
+| Testes | ❌ fora do escopo atual (previsto na Fase 6) |
 
 ---
 
@@ -26,26 +27,19 @@ Guia de padrões e decisões do projeto. Seguir estritamente — não inventar n
 ```
 src/
 ├── modules/
-│   ├── auth/
-│   │   ├── auth.controller.ts
-│   │   ├── auth.service.ts
-│   │   ├── auth.repository.ts
-│   │   ├── auth.routes.ts
-│   │   └── auth.schema.ts
 │   ├── users/
 │   ├── tasks/
-│   ├── sessions/
+│   ├── sessions/       ← registro de ciclos (FocusSession) e stats
 │   └── settings/
 ├── shared/
 │   ├── middlewares/
-│   │   ├── auth.middleware.ts
+│   │   ├── auth.middleware.ts      ← extrai a sessão via auth.api.getSession(request)
 │   │   └── rateLimiter.middleware.ts
 │   ├── errors/
 │   │   ├── AppError.ts
 │   │   └── errorHandler.ts
 │   └── utils/
-│       ├── hash.ts
-│       └── jwt.ts
+│       └── auth.ts     ← inicialização do Better Auth (adapter do Prisma, secrets, trustedOrigins)
 ├── config/
 │   ├── env.ts          ← valida todas as env vars ao iniciar (Zod)
 │   ├── database.ts
@@ -55,6 +49,8 @@ prisma/
 ├── schema.prisma
 └── migrations/
 ```
+
+**Nota sobre auth:** não existe módulo `src/modules/auth/` com controller/service/repository próprios. O Better Auth gera e expõe suas próprias rotas sob `/api/auth/*` a partir da inicialização em `src/shared/utils/auth.ts`; o back-end não implementa login/registro manualmente. `auth.middleware.ts` só protege rotas de domínio (tasks, sessions, settings) validando a sessão ativa.
 
 ---
 
@@ -66,21 +62,30 @@ prisma/
 | Service | Toda lógica de negócio e regras | Acessar Prisma diretamente |
 | Repository | Única camada que usa Prisma | Lógica de negócio |
 | Schema (Zod) | Define e valida formato dos inputs | Ser chamado dentro do service |
-| Middleware | Auth, validação, rate-limit | Conter lógica de domínio |
+| Middleware | Auth (Better Auth), validação, rate-limit | Conter lógica de domínio |
 
 ---
 
 ## Entidades (Prisma)
 
+Divididas em duas frentes: tabelas exigidas pelo **Better Auth** e tabelas de domínio da aplicação.
+
 ```
-User          → id (UUID), email, passwordHash, createdAt, updatedAt
+// Exigidas pelo Better Auth
+User          → id (UUID), name?, email, emailVerified, image?, createdAt, updatedAt
+Session       → id, userId, token, expiresAt, ipAddress?, userAgent?, createdAt, updatedAt
+Account       → id, userId, providerId, accountId, accessToken?, refreshToken?, idToken?, expiresAt?, password?, createdAt, updatedAt
+Verification  → id, identifier, value, expiresAt, createdAt?, updatedAt?
+
+// Domínio da aplicação
 Task          → id, userId, title, pomodorosNeeded, pomodorosCompleted, timeSpentMinutes, completed, createdAt, updatedAt
-Session       → id, userId, type (focus/shortBreak/longBreak), durationMinutes, completedAt, taskId?
-TimerSettings → id, userId (1-to-1), focusDuration, shortBreakDuration, longBreakDuration
-RefreshToken  → id, userId, token (hash), expiresAt, createdAt
+FocusSession  → id, userId, taskId?, type (focus/shortBreak/longBreak), durationMinutes, completedAt
+TimerSettings → id, userId (1-to-1, @unique), focusDuration, shortBreakDuration, longBreakDuration
 ```
 
-Todos os IDs são UUID. Datas em UTC. Cascade delete em todas as relações com User.
+**Resolução de nomenclatura:** o Better Auth usa nativamente o nome `Session` para controlar login. Para evitar conflito de import no Prisma Client, o registro de ciclos Pomodoro é modelado como `FocusSession` (não `Session`).
+
+Todos os IDs são UUID. Datas em UTC. Cascade delete em todas as relações com `User`. Definições completas dos models em `docs/api-technical-docs.md`.
 
 ---
 
@@ -101,22 +106,23 @@ Erros de auth sempre retornam mensagem genérica (não revelar se email existe).
 
 ---
 
-## Autenticação
+## Autenticação (Better Auth)
 
-- Access token: JWT, expira em 15min, fica em memória no frontend
-- Refresh token: JWT, expira em 7 dias, cookie httpOnly + secure + sameSite=strict
-- Dois secrets separados: `JWT_ACCESS_SECRET` e `JWT_REFRESH_SECRET`
-- Rota protegida usa middleware `auth.middleware.ts` que valida o access token
+- Sessão via cookie `HttpOnly` + `secure` + `sameSite=strict`, gerenciada pelo Better Auth (sem JWT manual, sem refresh token separado).
+- Adapter do Prisma configurado em `src/shared/utils/auth.ts`.
+- Env vars obrigatórias: `BETTER_AUTH_SECRET` (32+ bytes, gerar com `openssl rand -hex 32`) e `BETTER_AUTH_URL`, além de `trustedOrigins` apontando para a origem do front-end.
+- Rotas de auth (`register`, `login`, `logout`, etc.) são geradas automaticamente pelo Better Auth sob o prefixo `/api/auth/*` — não são implementadas manualmente.
+- Rota protegida usa `auth.middleware.ts`, que extrai e valida a sessão com `auth.api.getSession(request)`.
+- Hash de senha e demais credenciais são gerenciados internamente pelo Better Auth (tabela `Account`) — não há utilitário `hash.ts` próprio.
 
 ---
 
 ## Endpoints planejados
 
 ```
-POST   /auth/register
-POST   /auth/login
-POST   /auth/refresh
-POST   /auth/logout
+POST   /api/auth/register     ← gerenciado pelo Better Auth
+POST   /api/auth/login        ← gerenciado pelo Better Auth
+POST   /api/auth/logout       ← gerenciado pelo Better Auth
 
 GET    /users/me
 
@@ -148,6 +154,8 @@ last7Days           → [{ day: "seg.", minutes: number }, ...]
 
 Ao registrar uma sessão `focus` com `taskId`, o backend deve incrementar `timeSpentMinutes` na task correspondente.
 
+Pontos de atenção de performance e timezone (índice composto em `FocusSession`, idempotência via `clientSessionId`, cálculo de streak por timezone do usuário) documentados em `docs/api-skills-and-observations.md`.
+
 ---
 
 ## Valores padrão (TimerSettings)
@@ -163,8 +171,9 @@ longBreakDuration:  15 (minutos)
 ## Segurança
 
 - `@fastify/helmet` em todas as rotas
-- `@fastify/rate-limit` (geral + mais restrito em /auth)
-- CORS configurado para aceitar apenas a origem do frontend
+- `@fastify/rate-limit` (geral + mais restrito em `/api/auth/*`)
+- CORS configurado para aceitar apenas a origem do frontend, com `credentials: true` (necessário para cookies do Better Auth)
+- Credenciais e hash de senha ficam sob responsabilidade do Better Auth — nunca reimplementar manualmente
 - Nunca logar senha, token ou dado sensível
 - Variáveis de ambiente validadas com Zod no `config/env.ts` — app não sobe se faltar alguma
 
@@ -173,39 +182,51 @@ longBreakDuration:  15 (minutos)
 ## Docker
 
 - `docker-compose.yml` → ambiente de desenvolvimento (PostgreSQL 16 + volume persistente)
-- `docker-compose.prod.yml` → produção (a definir na Fase 4)
-- `Dockerfile` → multi-stage build (a definir na Fase 4)
+- `docker-compose.prod.yml` → produção (a definir na Fase 6)
+- `Dockerfile` → multi-stage build (a definir na Fase 6)
 - Banco de dados SOMENTE via Docker — não instalar PostgreSQL localmente
 
 ---
 
 ## Roadmap
 
-- **Fase 1** ✅ em andamento — Fundação: TypeScript + Fastify + Docker + Prisma + Auth
-- **Fase 2** — Tasks + Integração Frontend
-- **Fase 3** — Sessions + Stats
-- **Fase 4** — Settings + Swagger + Docker prod
-- **Fase 5** — Deploy (Railway ou Render)
+- **Fase 1** 🟡 em finalização (~90%) — Fundação: Fastify + Zod + Prisma + PostgreSQL (Docker) ativos, banco migrado; falta a estrutura de pastas `src/modules/`, `src/shared/`, o `database.ts`, o `cors.ts`, o `errorHandler` e os scripts de lint/typecheck
+- **Fase 2** ⚪ não iniciada — Autenticação Segura (Better Auth + cookies)
+- **Fase 3** ⚪ não iniciada — Piloto de Tasks (CRUD + sincronização com o front-end)
+- **Fase 4** ⚪ não iniciada — Registro de Sessões (FocusSession) & Stats
+- **Fase 5** ⚪ não iniciada — Configurações do Temporizador (TimerSettings)
+- **Fase 6** ⚪ não iniciada — Documentação (Swagger), Testes & Deploy
+
+Checklists detalhados de cada fase em `docs/api-roadmap.md`.
 
 ---
 
 ## ⏸️ Checkpoint — onde paramos
 
-**Fase 1 — etapas concluídas:**
-- [x] Dependências instaladas (`pnpm add ...`)
-- [x] `tsconfig.json` criado
-- [x] Scripts do `package.json` configurados (`dev`, `build`, `start`, `db:migrate`, `db:generate`, `db:studio`)
-- [ ] Estrutura de pastas criada (`src/modules/`, `src/shared/`, `src/config/`)
+> Checkpoint detalhado e acionável em `spec/task.md`; o retrato completo do estado real do código está em `spec/spec.md`. Atualizado em 05/11/2026.
 
-**Próxima etapa:** Criar a estrutura de pastas com o comando `mkdir -p ...`, depois seguir para:
-1. `docker-compose.yml` (sobe o PostgreSQL)
-2. `.env` + `.env.example`
-3. `src/config/env.ts` (valida env vars com Zod)
-4. `src/config/database.ts` (conexão Prisma)
-5. `prisma/schema.prisma` (modelos do banco)
-6. `pnpm db:migrate` (cria as tabelas)
-7. `src/server.ts` (Fastify base)
-8. Módulo de Auth completo
+**Fase 1 — concluído:**
+- [x] Dependências instaladas (incluindo `better-auth`; `bcrypt` e `jsonwebtoken` removidos em 05/11)
+- [x] `tsconfig.json` (strict mode)
+- [x] Scripts do `package.json` (`dev` com `--env-file=.env`, `build`, `start`, `db:migrate`, `db:generate`, `db:studio`)
+- [x] `compose.yaml` com PostgreSQL 16 + healthcheck
+- [x] `.env` e `.env.example` (este último saiu do `.gitignore`)
+- [x] `src/config/env.ts` validando as 6 variáveis com Zod
+- [x] `src/app.ts` (helmet, cors, rate-limit, `x-request-id`) e `src/server.ts` em `0.0.0.0`
+- [x] `GET /health` respondendo `200` com `{"data":{"status":"ok"}}`
+- [x] `schema.prisma` completo e migration `20261105234218_init` aplicada (7 tabelas em snake_case)
+
+**Fase 1 — pendente:**
+- [ ] Estrutura de pastas `src/modules/{users,tasks,sessions,settings}` e `src/shared/{middlewares,errors,utils}`
+- [ ] `src/config/database.ts` (PrismaClient com `@prisma/adapter-pg`)
+- [ ] `src/config/cors.ts` (extrair a config do `app.ts`)
+- [ ] `AppError` + `errorHandler` no formato `{ error: { code, message, details?, requestId } }`
+- [ ] Scripts `lint` e `typecheck` + ESLint configurado
+- [ ] `pnpm install` do terminal do VS Code para ressincronizar o lockfile
+
+**Próxima etapa:** fechar os pendentes acima, depois Fase 2 (Better Auth em `src/shared/utils/auth.ts` + `auth.middleware.ts`).
+
+**Pegadinha de ambiente:** se o Prisma falhar com `P1001: Can't reach database server`, o container pode ter sido reutilizado sem o mapeamento de porta — rodar `docker compose up -d --force-recreate`.
 
 ---
 

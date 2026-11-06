@@ -1,0 +1,91 @@
+# task.md — Routines
+
+Derivado de `spec.md`. Legenda: `[x]` feito e verificado no código · `[ ]` pendente · 🔒 depende de decisão em aberto.
+Repo: **API** = `routines-api`, **WEB** = `routines`.
+
+## ▶ Onde paramos
+**Atualizado em 2026-11-05.** Bloco 1.0 fechado: a API agora sobe (`pnpm dev` estava quebrado — nada carregava o `.env`) e o banco foi migrado do zero com as 7 tabelas. Próximo passo: estrutura de pastas, `database.ts`, `cors.ts` e `errorHandler`.
+
+⚠️ **Ação manual pendente sua:** rodar `pnpm install` no terminal do VS Code para ressincronizar o lockfile (o `pnpm` do meu shell usa outro store).
+
+---
+
+## Fase 1 — Fundação (API)
+
+### 1.0 Correções de divergência
+- [x] API: reescrever `.env.example` (removidos `JWT_*`, `API_URL`, `FRONTEND_URL`; adicionados `NODE_ENV`, `PORT`, `CLIENT_ORIGIN`, `POSTGRES_*`)
+- [x] API: remover rota de debug `POST /events` de `src/app.ts` *(nunca commitada — só existia no working tree)*
+- [x] API: corrigir `join(".")` → `join(", ")` em `src/config/env.ts` *(+ motivo de cada issue na mensagem)*
+- [x] API: remover `bcrypt`, `jsonwebtoken` e `@types/*` do `package.json` *(à mão; lockfile pendente)*
+- [x] API: atualizar `api.http` (virou `GET /health` + rotas do Better Auth comentadas)
+- [x] API: migration conferida e recriada → `20261105234218_init` *(a antiga tinha sido aplicada em 28/09, antes das correções de schema)*
+- [x] API: `.env.example` retirado do `.gitignore` para passar a ser versionado
+- [x] API: corrigir o carregamento do `.env` → `dev: tsx watch --env-file=.env src/server.ts` *(a API não subia)*
+- [x] Schema Prisma completo e validado
+
+### 1.1 Estrutura e infraestrutura
+- [x] `compose.yaml` Postgres 16 com healthcheck
+- [x] `prisma.config.ts`
+- [x] `src/config/env.ts`
+- [x] `src/app.ts`: helmet, cors, rate-limit, `x-request-id`, `GET /health`
+- [x] `src/server.ts` em `0.0.0.0`
+- [x] Subir Postgres (`docker compose up -d --force-recreate`) e rodar `db:migrate` + `db:generate`
+- [x] Validar `GET /health` → `200 {"data":{"status":"ok"}}` com helmet, CORS restrito e rate-limit ativos
+- [x] `tsc --noEmit` passando
+- [ ] Criar `src/modules/{users,tasks,sessions,settings}`, `src/shared/{middlewares,errors,utils}`
+- [ ] `src/config/database.ts` (PrismaClient com adapter-pg)
+- [ ] `src/config/cors.ts` (extrair do `app.ts`)
+- [ ] `AppError` + `errorHandler` (formato `{ error: { code, message, details?, requestId } }`)
+- [ ] Scripts `lint` e `typecheck`; configurar ESLint
+- [ ] Teste automatizado de `/health` (via `app.inject`) — hoje validado só manualmente
+- [ ] `pnpm install` do terminal do VS Code (ressincronizar lockfile)
+
+## Fase 2 — Autenticação
+- [ ] `src/shared/utils/auth.ts` (Better Auth + adapter Prisma, `trustedOrigins`, cookies seguros)
+- [ ] Montar `GET|POST /api/auth/*` no Fastify
+- [ ] Rate limit mais restrito em `/api/auth/*`
+- [ ] `auth.middleware.ts` com `auth.api.getSession(request)` (401 sem sessão)
+- [ ] `GET /users/me`
+- [ ] WEB: instalar `better-auth` client, criar `authClient`
+- [ ] WEB: páginas `/register`, `/login`, botão de logout, proteção de navegação
+- [ ] Validar cookie com `credentials: 'include'` e CORS exato
+- [ ] Testes: cadastro, login, logout, sessão inválida, não enumeração de contas
+
+## Fase 3 — Tasks
+- [ ] `tasks.schema.ts` (Zod)
+- [ ] `tasks.repository.ts`, `tasks.service.ts`, `tasks.controller.ts`
+- [ ] Rotas `GET/POST /tasks`, `PUT|PATCH /tasks/:id` 🔒, `DELETE /tasks/:id`
+- [ ] Ownership: outro usuário → 404
+- [ ] `POST /tasks/sync` (importação idempotente)
+- [ ] WEB: cliente HTTP tipado (`src/lib/api.ts`)
+- [ ] WEB: `task-list.tsx` consumindo a API (loading, erro, toasts)
+- [ ] WEB: modal de importação do `localStorage` com prévia + flag `routines:migrated`
+- [ ] Teste com dois usuários
+
+## Fase 4 — Sessions & Stats
+- [ ] Schema: `clientSessionId` + `@@unique([userId, clientSessionId])` + `@@index([userId, completedAt, type])` + nova migration
+- [ ] Decisão de timezone 🔒 (campo vs header)
+- [ ] `POST /sessions` idempotente; `focus`+`taskId` incrementa task
+- [ ] `GET /sessions/stats` (today, sessões, streak, média, last7Days) no timezone do usuário
+- [ ] WEB: gerar `clientSessionId` ao iniciar o ciclo (`useTimer`)
+- [ ] WEB: `useStats` consumindo `/sessions/stats` com cache/fallback
+- [ ] Testes de idempotência, concorrência e fuso (America/Sao_Paulo)
+
+## Fase 5 — Settings
+- [ ] `GET /settings` (defaults se vazio), `PUT /settings` (1–180)
+- [ ] WEB: `useSettings` sincronizado; sync silencioso do `localStorage` no 1º login
+
+## Fase 6 — Qualidade & Deploy
+- [ ] Swagger (`@fastify/swagger` + UI) a partir dos schemas Zod, `GET /docs`
+- [ ] Vitest: unitários (services), integração (`inject`), E2E do front
+- [ ] CI em ambos os repos: install congelado, lint, typecheck, testes, build
+- [ ] `Dockerfile` multi-stage + `docker-compose.prod.yml`
+- [ ] Deploy 🔒 (PaaS+Postgres gerenciado vs bare-metal), migrations de produção, backups, monitoramento
+- [ ] Validar cookies/CORS/sessão em HTTPS de produção
+
+## Documentação e higiene
+- [x] Atualizar `CLAUDE.md` (checkpoint reescrito com o estado real + pegadinha do Docker)
+- [x] Atualizar `docs/api-roadmap.md` (tabela de status consertada, itens de migration marcados) e `docs/api-session-log.md` (entrada de 05/11)
+- [ ] Alinhar a Fase 6 do roadmap com o PLANO.md (deploy bare-metal/pm2 vs Postgres gerenciado)
+- [ ] Reconciliar `PLANO.md` (5 vs 6 fases; links para `routines/docs/*` inexistentes — criar ou remover)
+- [ ] WEB: commitar/descartar `page.tsx` modificado e `pnpm-workspace.yaml`; atualizar README após integração
