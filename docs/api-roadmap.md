@@ -13,11 +13,11 @@ Fase 1: Fundação ─────> Fase 2: Autenticação ─────> Fase
 
 ---
 
-## 📊 Status Atual do Projeto (Auditado em 05/11/2026)
+## 📊 Status Atual do Projeto (Auditado em 09/11/2026)
 
 | Fase | Título | Status | Progresso |
 | :--- | :--- | :--- | :--- |
-| **Fase 1** | Configuração Inicial & Fundação | 🟡 Em finalização | ~90% (API sobe e responde em `GET /health`; banco migrado com as 7 tabelas; pendente a estrutura de pastas `src/modules/`, `src/shared/`, `database.ts`, `cors.ts`, `errorHandler` e os scripts de lint/typecheck) |
+| **Fase 1** | Configuração Inicial & Fundação | ✅ Concluída (código) | 100% (API sobe e responde em `GET /health`; banco migrado com 7 tabelas; `database.ts`, `cors.ts`, `AppError`/`errorHandler` e ESLint prontos; único adiado: teste automatizado de `/health`, que depende de Vitest — Fase 6) |
 | **Fase 2** | Autenticação Segura (Better Auth) | ⚪ Não iniciada | 0% (schema e migration prontos; falta todo o código) |
 | **Fase 3** | Piloto de Tarefas (CRUD & Sync) | ⚪ Não iniciada | 0% |
 | **Fase 4** | Registro de Sessões & Stats | ⚪ Não iniciada | 0% |
@@ -25,6 +25,8 @@ Fase 1: Fundação ─────> Fase 2: Autenticação ─────> Fase
 | **Fase 6** | Documentação, Testes & Deploy | ⚪ Não iniciada | 0% |
 
 > **Nota de progresso (30/09/2026):** o `schema.prisma` contém a modelagem completa de **todos** os models (Better Auth + domínio), corrigida e validada. Isso adianta os itens de modelagem das Fases 2 a 5 (marcados abaixo), mas as camadas de código (service/repository/controller) de cada fase continuam pendentes.
+
+> **Nota de progresso (09/11/2026):** fechada a Fase 1 em código: `src/config/database.ts` (PrismaClient + `@prisma/adapter-pg`), `src/config/cors.ts` (extraído do `app.ts`), `src/shared/errors/{AppError,errorHandler}.ts` (formato `{ error: { code, message, details?, requestId } }`) e ESLint 10 com scripts `lint`/`typecheck`. A pasta `src/modules/auth/` foi removida (o Better Auth gera as próprias rotas). Lembrete: no Prisma 7, `migrate dev` não regenera o client — rodar `pnpm db:generate`.
 
 > **Nota de progresso (05/11/2026):** a migration foi recriada e aplicada (`20261105234218_init`) — as 7 tabelas existem no Postgres local em snake_case. A migration anterior (`20260928181927_0_init`) foi descartada: ela havia sido aplicada em 28/09, **antes** das correções de schema de 30/09, e criava tabelas em PascalCase com os typos `acessToken` e `indentifier`, sem as tabelas de domínio. Detalhes em `api-session-log.md`.
 

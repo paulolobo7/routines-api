@@ -4,9 +4,7 @@ Derivado de `spec.md`. Legenda: `[x]` feito e verificado no código · `[ ]` pen
 Repo: **API** = `routines-api`, **WEB** = `routines`.
 
 ## ▶ Onde paramos
-**Atualizado em 2026-11-05.** Bloco 1.0 fechado: a API agora sobe (`pnpm dev` estava quebrado — nada carregava o `.env`) e o banco foi migrado do zero com as 7 tabelas. Próximo passo: estrutura de pastas, `database.ts`, `cors.ts` e `errorHandler`.
-
-⚠️ **Ação manual pendente sua:** rodar `pnpm install` no terminal do VS Code para ressincronizar o lockfile (o `pnpm` do meu shell usa outro store).
+**Atualizado em 2026-11-09.** **Fase 1 concluída (código).** API sobe, banco migrado (7 tabelas), `database.ts`, `cors.ts`, `AppError`/`errorHandler` e ESLint prontos; `pnpm typecheck` e `pnpm lint` passam. Único item adiado: teste automatizado de `/health` (Vitest, Fase 6). **Próximo passo: Fase 2 — Better Auth.**
 
 ---
 
@@ -32,13 +30,13 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [x] Subir Postgres (`docker compose up -d --force-recreate`) e rodar `db:migrate` + `db:generate`
 - [x] Validar `GET /health` → `200 {"data":{"status":"ok"}}` com helmet, CORS restrito e rate-limit ativos
 - [x] `tsc --noEmit` passando
-- [ ] Criar `src/modules/{users,tasks,sessions,settings}`, `src/shared/{middlewares,errors,utils}`
-- [ ] `src/config/database.ts` (PrismaClient com adapter-pg)
-- [ ] `src/config/cors.ts` (extrair do `app.ts`)
-- [ ] `AppError` + `errorHandler` (formato `{ error: { code, message, details?, requestId } }`)
-- [ ] Scripts `lint` e `typecheck`; configurar ESLint
-- [ ] Teste automatizado de `/health` (via `app.inject`) — hoje validado só manualmente
-- [ ] `pnpm install` do terminal do VS Code (ressincronizar lockfile)
+- [x] Criar `src/modules/{users,tasks,sessions,settings}`, `src/shared/{middlewares,errors,utils}` *(`src/modules/auth/` removida: o Better Auth gera as próprias rotas)*
+- [x] `src/config/database.ts` (PrismaClient com adapter-pg) *(validado com consulta real; lembrar de `pnpm db:generate` após migrations)*
+- [x] `src/config/cors.ts` (extraído do `app.ts`, comportamento idêntico)
+- [x] `AppError` + `errorHandler` (formato `{ error: { code, message, details?, requestId } }`) *(AppError, ZodError, 4xx do Fastify, 500 genérico e 404 testados; 429 do rate limit não exercitado)*
+- [x] Scripts `lint` e `typecheck`; ESLint 10 + typescript-eslint configurados
+- [x] `pnpm install` (lockfile ressincronizado)
+- [ ] Teste automatizado de `/health` (via `app.inject`) — hoje validado só manualmente; depende de Vitest (Fase 6)
 
 ## Fase 2 — Autenticação
 - [ ] `src/shared/utils/auth.ts` (Better Auth + adapter Prisma, `trustedOrigins`, cookies seguros)

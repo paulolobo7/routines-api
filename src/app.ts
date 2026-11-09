@@ -3,7 +3,9 @@ import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import Fastify from "fastify";
 
+import { corsOptions } from "./config/cors.js";
 import { env } from "./config/env.js";
+import { errorHandler, notFoundHandler } from "./shared/errors/errorHandler.js";
 
 export async function createApp() {
   const app = Fastify({
@@ -13,10 +15,7 @@ export async function createApp() {
   });
 
   await app.register(helmet);
-  await app.register(cors, {
-    origin: env.CLIENT_ORIGIN,
-    credentials: true,
-  });
+  await app.register(cors, corsOptions);
   await app.register(rateLimit, {
     max: 100,
     timeWindow: "1 minute",
@@ -26,6 +25,9 @@ export async function createApp() {
     reply.header("x-request-id", request.id);
     done();
   });
+
+  app.setErrorHandler(errorHandler);
+  app.setNotFoundHandler(notFoundHandler);
 
   app.get("/health", async () => ({
     data: { status: "ok" },

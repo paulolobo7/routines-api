@@ -74,8 +74,10 @@ Helmet, rate limit (100/min geral, mais restrito em auth), CORS só para `CLIENT
 13. ✅ **Novo achado (bloqueante):** nada carregava o `.env` — `tsx` não lê o arquivo sozinho e o único `import "dotenv/config"` está no `prisma.config.ts`, que só roda na CLI do Prisma. A API não subia. Corrigido com `--env-file=.env` no script `dev` (flag nativo do Node 24). Validado: `GET /health` → `200 {"data":{"status":"ok"}}`.
 14. ✅ **Novo achado (ambiente):** o container do Postgres existia desde setembro e `docker compose up -d` o reutiliza com a config antiga, sem mapeamento de porta → `P1001: Can't reach database server`. Exige `--force-recreate`.
 
+6. ✅ Criados em 09/11/2026: `src/config/database.ts`, `src/config/cors.ts`, `src/shared/errors/{AppError,errorHandler}.ts`, pastas `src/modules/{users,tasks,sessions,settings}` e `src/shared/{middlewares,errors,utils}`; ESLint + scripts `lint`/`typecheck`. `src/modules/auth/` foi removida (contra a decisão vigente).
+
 **Divergências ainda abertas**
-6. `src/config/database.ts`, `cors.ts`, `src/shared/*`, `src/modules/*` não existem.
+Nenhuma da lista original de código da Fase 1. Restam as de documentação (itens 8 a 12).
 8. `PLANO.md` descreve a API "sem `src/`, schema ou Better Auth" e referencia `../routines/docs/ROADMAP.md` etc., que não existem. Tem 5 fases; CLAUDE.md e roadmap têm 6 (Settings separada, deploy na 6).
 9. `roadmap.md` tem a nota de 30/09 inserida no meio da tabela de status, quebrando a tabela; Fase 6 menciona deploy bare-metal/pm2 enquanto o PLANO fala em Postgres gerenciado.
 10. CLAUDE.md diz Fase 1 ~90% e lista etapas já feitas como "próximas" (env.ts, schema, server.ts).
@@ -84,7 +86,7 @@ Helmet, rate limit (100/min geral, mais restrito em auth), CORS só para `CLIENT
 
 ## 8. Fases (alinhadas ao CLAUDE.md, 6 fases)
 
-- **Fase 1 — Fundação** (~85%): faltam itens 1–6 e 12 da seção 7 mais `database.ts`/`cors.ts`, estrutura de pastas, primeiro `db:migrate` verificado contra o Postgres local e teste do `/health`.
+- **Fase 1 — Fundação** ✅ concluída em 09/11/2026 (código). Adiado: teste automatizado de `/health` (Vitest, Fase 6).
 - **Fase 2 — Auth**: Better Auth em `/api/auth/*`, `auth.middleware.ts`, `authClient` + telas `/login` `/register` + logout no Next.
 - **Fase 3 — Tasks**: CRUD + cliente HTTP tipado + importação opcional.
 - **Fase 4 — Sessions & Stats**: `POST /sessions` idempotente, stats com timezone, índice.

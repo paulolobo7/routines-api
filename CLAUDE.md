@@ -190,7 +190,7 @@ longBreakDuration:  15 (minutos)
 
 ## Roadmap
 
-- **Fase 1** 🟡 em finalização (~90%) — Fundação: Fastify + Zod + Prisma + PostgreSQL (Docker) ativos, banco migrado; falta a estrutura de pastas `src/modules/`, `src/shared/`, o `database.ts`, o `cors.ts`, o `errorHandler` e os scripts de lint/typecheck
+- **Fase 1** ✅ concluída (código) — Fundação: Fastify + Zod + Prisma + PostgreSQL (Docker), banco migrado, `database.ts`, `cors.ts`, `AppError`/`errorHandler`, ESLint. Único item adiado: teste automatizado de `/health` (exige Vitest, previsto na Fase 6)
 - **Fase 2** ⚪ não iniciada — Autenticação Segura (Better Auth + cookies)
 - **Fase 3** ⚪ não iniciada — Piloto de Tasks (CRUD + sincronização com o front-end)
 - **Fase 4** ⚪ não iniciada — Registro de Sessões (FocusSession) & Stats
@@ -203,28 +203,29 @@ Checklists detalhados de cada fase em `docs/api-roadmap.md`.
 
 ## ⏸️ Checkpoint — onde paramos
 
-> Checkpoint detalhado e acionável em `spec/task.md`; o retrato completo do estado real do código está em `spec/spec.md`. Atualizado em 05/11/2026.
+> Checkpoint detalhado e acionável em `spec/task.md`; o retrato completo do estado real do código está em `spec/spec.md`. Atualizado em 09/11/2026.
 
 **Fase 1 — concluído:**
-- [x] Dependências instaladas (incluindo `better-auth`; `bcrypt` e `jsonwebtoken` removidos em 05/11)
+- [x] Dependências instaladas (incluindo `better-auth`; `bcrypt` e `jsonwebtoken` removidos) e lockfile sincronizado
 - [x] `tsconfig.json` (strict mode)
-- [x] Scripts do `package.json` (`dev` com `--env-file=.env`, `build`, `start`, `db:migrate`, `db:generate`, `db:studio`)
+- [x] Scripts do `package.json`: `dev` (com `--env-file=.env`), `build`, `start`, `typecheck`, `lint`, `db:migrate`, `db:generate`, `db:studio`
 - [x] `compose.yaml` com PostgreSQL 16 + healthcheck
 - [x] `.env` e `.env.example` (este último saiu do `.gitignore`)
 - [x] `src/config/env.ts` validando as 6 variáveis com Zod
-- [x] `src/app.ts` (helmet, cors, rate-limit, `x-request-id`) e `src/server.ts` em `0.0.0.0`
+- [x] `src/config/database.ts` — `PrismaClient` com `@prisma/adapter-pg`
+- [x] `src/config/cors.ts` — origem exata do front + `credentials: true`
+- [x] `src/shared/errors/AppError.ts` e `errorHandler.ts` — formato `{ error: { code, message, details?, requestId } }`; `ZodError` → 400, erro inesperado → 500 genérico
+- [x] `src/app.ts` (helmet, cors, rate-limit, `x-request-id`, error/notFound handlers) e `src/server.ts` em `0.0.0.0`
 - [x] `GET /health` respondendo `200` com `{"data":{"status":"ok"}}`
 - [x] `schema.prisma` completo e migration `20261105234218_init` aplicada (7 tabelas em snake_case)
+- [x] ESLint 10 + typescript-eslint (`eslint.config.mjs`, regras `recommended`)
+- [x] Estrutura de pastas `src/modules/{users,tasks,sessions,settings}` (vazias) e `src/shared/{middlewares,errors,utils}`; `src/modules/auth/` removida (não existe por decisão)
 
-**Fase 1 — pendente:**
-- [ ] Estrutura de pastas `src/modules/{users,tasks,sessions,settings}` e `src/shared/{middlewares,errors,utils}`
-- [ ] `src/config/database.ts` (PrismaClient com `@prisma/adapter-pg`)
-- [ ] `src/config/cors.ts` (extrair a config do `app.ts`)
-- [ ] `AppError` + `errorHandler` no formato `{ error: { code, message, details?, requestId } }`
-- [ ] Scripts `lint` e `typecheck` + ESLint configurado
-- [ ] `pnpm install` do terminal do VS Code para ressincronizar o lockfile
+**Adiado:** teste automatizado de `/health` (via `app.inject`) — exige Vitest, previsto na Fase 6.
 
-**Próxima etapa:** fechar os pendentes acima, depois Fase 2 (Better Auth em `src/shared/utils/auth.ts` + `auth.middleware.ts`).
+**Próxima etapa:** Fase 2 — Better Auth em `src/shared/utils/auth.ts`, montagem de `/api/auth/*`, `auth.middleware.ts` e `GET /users/me`.
+
+**Lembrete de Prisma 7:** `prisma migrate dev` **não** regenera o client. Depois de toda migration, rodar `pnpm db:generate` (o client fica em `src/generated/`, ignorado no git).
 
 **Pegadinha de ambiente:** se o Prisma falhar com `P1001: Can't reach database server`, o container pode ter sido reutilizado sem o mapeamento de porta — rodar `docker compose up -d --force-recreate`.
 
