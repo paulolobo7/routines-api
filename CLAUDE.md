@@ -120,9 +120,10 @@ Erros de auth sempre retornam mensagem genérica (não revelar se email existe).
 ## Endpoints planejados
 
 ```
-POST   /api/auth/register     ← gerenciado pelo Better Auth
-POST   /api/auth/login        ← gerenciado pelo Better Auth
-POST   /api/auth/logout       ← gerenciado pelo Better Auth
+POST   /api/auth/sign-up/email  ← gerenciado pelo Better Auth (cadastro)
+POST   /api/auth/sign-in/email  ← gerenciado pelo Better Auth (login)
+POST   /api/auth/sign-out       ← gerenciado pelo Better Auth (logout)
+GET    /api/auth/get-session    ← gerenciado pelo Better Auth (sessão atual)
 
 GET    /users/me
 

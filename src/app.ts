@@ -1,11 +1,13 @@
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
+import { fromNodeHeaders } from "better-auth/node";
 import Fastify from "fastify";
 
 import { corsOptions } from "./config/cors.js";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./shared/errors/errorHandler.js";
+import { auth } from "./shared/utils/auth.js";
 
 export async function createApp() {
   const app = Fastify({
@@ -32,6 +34,33 @@ export async function createApp() {
   app.get("/health", async () => ({
     data: { status: "ok" },
   }));
+
+  // Ponte Fastify -> Better Auth: o Better Auth fala a API fetch (Request/Response),
+  // então convertemos a requisição, delegamos ao auth.handler e copiamos a resposta.
+  app.route({
+    method: ["GET", "POST"],
+    url: "/api/auth/*",
+    config: {
+      rateLimit: { max: 10, timeWindow: "1 minute" },
+    },
+    async handler(request, reply) {
+      const url = new URL(request.url, env.BETTER_AUTH_URL);
+      const webRequest = new Request(url, {
+        method: request.method,
+        headers: fromNodeHeaders(request.headers),
+        body: request.body ? JSON.stringify(request.body) : undefined,
+      });
+
+      const response = await auth.handler(webRequest);
+
+      reply.status(response.status);
+      response.headers.forEach((value, key) => {
+        reply.header(key, value);
+      });
+
+      return reply.send(response.body ? await response.text() : null);
+    },
+  });
 
   return app;
 }

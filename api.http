@@ -4,31 +4,30 @@
 GET {{host}}/health
 
 ### ------------------------------------------------------------------
-### Rotas abaixo ainda NÃO existem — serão criadas nas Fases 2 a 5.
-### Better Auth expõe /api/auth/* automaticamente (Fase 2).
+### Better Auth: /api/auth/* (montado na Fase 2).
 ### ------------------------------------------------------------------
 
 ### Cadastro (Better Auth)
-# POST {{host}}/api/auth/sign-up/email
-# Content-Type: application/json
-#
-# {
-#   "name": "Paulo Lobo",
-#   "email": "dev@example.com",
-#   "password": "senha-de-teste-123"
-# }
+POST {{host}}/api/auth/sign-up/email
+Content-Type: application/json
+
+{
+  "name": "Paulo Lobo",
+  "email": "dev@example.com",
+  "password": "senha-de-teste-123"
+}
 
 ### Login (Better Auth)
-# POST {{host}}/api/auth/sign-in/email
-# Content-Type: application/json
-#
-# {
-#   "email": "dev@example.com",
-#   "password": "senha-de-teste-123"
-# }
+POST {{host}}/api/auth/sign-in/email
+Content-Type: application/json
+
+{
+  "email": "dev@example.com",
+  "password": "senha-de-teste-123"
+}
 
 ### Logout (Better Auth)
-# POST {{host}}/api/auth/sign-out
+POST {{host}}/api/auth/sign-out
 
 ### Usuário da sessão
 # GET {{host}}/users/me

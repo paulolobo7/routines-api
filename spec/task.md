@@ -39,9 +39,9 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [ ] Teste automatizado de `/health` (via `app.inject`) — hoje validado só manualmente; depende de Vitest (Fase 6)
 
 ## Fase 2 — Autenticação
-- [ ] `src/shared/utils/auth.ts` (Better Auth + adapter Prisma, `trustedOrigins`, cookies seguros)
-- [ ] Montar `GET|POST /api/auth/*` no Fastify
-- [ ] Rate limit mais restrito em `/api/auth/*`
+- [x] `src/shared/utils/auth.ts` (Better Auth + adapter Prisma, `trustedOrigins`, cookies seguros)
+- [x] Montar `GET|POST /api/auth/*` no Fastify *(cadastro, login, get-session e logout validados com curl)*
+- [x] Rate limit mais restrito em `/api/auth/*` *(10/min)*
 - [ ] `auth.middleware.ts` com `auth.api.getSession(request)` (401 sem sessão)
 - [ ] `GET /users/me`
 - [ ] WEB: instalar `better-auth` client, criar `authClient`
