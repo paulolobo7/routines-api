@@ -42,7 +42,7 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [x] `src/shared/utils/auth.ts` (Better Auth + adapter Prisma, `trustedOrigins`, cookies seguros)
 - [x] Montar `GET|POST /api/auth/*` no Fastify *(cadastro, login, get-session e logout validados com curl)*
 - [x] Rate limit mais restrito em `/api/auth/*` *(10/min)*
-- [ ] `auth.middleware.ts` com `auth.api.getSession(request)` (401 sem sessão)
+- [x] `auth.middleware.ts` (`requireAuth`, preHandler) com `auth.api.getSession` *(401 sem sessão; validado com app.inject)*
 - [ ] `GET /users/me`
 - [ ] WEB: instalar `better-auth` client, criar `authClient`
 - [ ] WEB: páginas `/register`, `/login`, botão de logout, proteção de navegação
