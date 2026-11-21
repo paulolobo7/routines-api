@@ -43,7 +43,7 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [x] Montar `GET|POST /api/auth/*` no Fastify *(cadastro, login, get-session e logout validados com curl)*
 - [x] Rate limit mais restrito em `/api/auth/*` *(10/min)*
 - [x] `auth.middleware.ts` (`requireAuth`, preHandler) com `auth.api.getSession` *(401 sem sessão; validado com app.inject)*
-- [ ] `GET /users/me`
+- [x] `GET /users/me` *(validado com app.inject)*
 - [ ] WEB: instalar `better-auth` client, criar `authClient`
 - [ ] WEB: páginas `/register`, `/login`, botão de logout, proteção de navegação
 - [ ] Validar cookie com `credentials: 'include'` e CORS exato
