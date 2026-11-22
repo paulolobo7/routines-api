@@ -50,10 +50,10 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [ ] Testes: cadastro, login, logout, sessão inválida, não enumeração de contas
 
 ## Fase 3 — Tasks
-- [ ] `tasks.schema.ts` (Zod)
-- [ ] `tasks.repository.ts`, `tasks.service.ts`, `tasks.controller.ts`
-- [ ] Rotas `GET/POST /tasks`, `PUT|PATCH /tasks/:id` 🔒, `DELETE /tasks/:id`
-- [ ] Ownership: outro usuário → 404
+- [x] `tasks.schema.ts` (Zod)
+- [x] `tasks.repository.ts`, `tasks.service.ts`, `tasks.controller.ts`
+- [x] Rotas `GET/POST /tasks`, `PUT /tasks/:id`, `DELETE /tasks/:id` *(PUT parcial por enquanto; decisão PUT vs PATCH 🔒 ainda aberta)*
+- [x] Ownership: outro usuário → 404 *(validado com 2 usuários)*
 - [ ] `POST /tasks/sync` (importação idempotente)
 - [ ] WEB: cliente HTTP tipado (`src/lib/api.ts`)
 - [ ] WEB: `task-list.tsx` consumindo a API (loading, erro, toasts)
