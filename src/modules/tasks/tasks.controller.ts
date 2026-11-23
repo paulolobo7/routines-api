@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 
-import { createTaskSchema, taskParamsSchema, updateTaskSchema } from "./tasks.schema.js";
+import { createTaskSchema, syncTasksSchema, taskParamsSchema, updateTaskSchema } from "./tasks.schema.js";
 import { tasksService } from "./tasks.service.js";
 
 // requireAuth garante authSession; o userId vem sempre dela.
@@ -15,6 +15,11 @@ export const tasksController = {
     const input = createTaskSchema.parse(request.body);
     const task = await tasksService.create(userIdOf(request), input);
     return reply.status(201).send({ data: task });
+  },
+
+  async sync(request: FastifyRequest) {
+    const input = syncTasksSchema.parse(request.body);
+    return { data: await tasksService.sync(userIdOf(request), input) };
   },
 
   async update(request: FastifyRequest) {
