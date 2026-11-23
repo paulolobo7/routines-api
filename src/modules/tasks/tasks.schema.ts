@@ -19,7 +19,33 @@ export const updateTaskSchema = z
   .strict()
   .refine((data) => Object.keys(data).length > 0, { message: "Informe ao menos um campo" });
 
+// Importacao unica das tarefas do localStorage. clientId e o id que o front gerou.
+export const syncTasksSchema = z
+  .object({
+    tasks: z
+      .array(
+        z
+          .object({
+            clientId: z.string().trim().min(1).max(64),
+            title,
+            pomodorosNeeded,
+            pomodorosCompleted: z.number().int().min(0).max(12).default(0),
+            timeSpentMinutes: z.number().int().min(0).default(0),
+            completed: z.boolean().default(false),
+            createdAt: z.coerce.date().optional(),
+          })
+          .strict()
+          .refine((t) => t.pomodorosCompleted <= t.pomodorosNeeded, {
+            message: "pomodorosCompleted não pode passar de pomodorosNeeded",
+            path: ["pomodorosCompleted"],
+          }),
+      )
+      .max(500),
+  })
+  .strict();
+
 export const taskParamsSchema = z.object({ id: z.string().min(1) });
 
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
+export type SyncTasksInput = z.infer<typeof syncTasksSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;

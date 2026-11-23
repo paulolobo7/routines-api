@@ -87,12 +87,15 @@ model Task {
   pomodorosCompleted Int      @default(0)
   timeSpentMinutes   Int      @default(0)
   completed          Boolean  @default(false)
+  // id gerado pelo front (Date.now) no localStorage; usado só para importação idempotente em /tasks/sync.
+  clientId           String?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   focusSessions FocusSession[]
 
+  @@unique([userId, clientId])
   @@map("task")
 }
 

@@ -54,7 +54,7 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [x] `tasks.repository.ts`, `tasks.service.ts`, `tasks.controller.ts`
 - [x] Rotas `GET/POST /tasks`, `PUT /tasks/:id`, `DELETE /tasks/:id` *(PUT parcial por enquanto; decisão PUT vs PATCH 🔒 ainda aberta)*
 - [x] Ownership: outro usuário → 404 *(validado com 2 usuários)*
-- [ ] `POST /tasks/sync` (importação idempotente)
+- [x] `POST /tasks/sync` (importação idempotente, via `clientId` + unique `(userId, clientId)`; migration `task_client_id`)
 - [ ] WEB: cliente HTTP tipado (`src/lib/api.ts`)
 - [ ] WEB: `task-list.tsx` consumindo a API (loading, erro, toasts)
 - [ ] WEB: modal de importação do `localStorage` com prévia + flag `routines:migrated`
