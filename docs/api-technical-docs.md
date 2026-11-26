@@ -267,7 +267,7 @@ Todas as operações de escrita e leitura de tarefas extraem o `userId` implicit
         1. Valida se o `clientSessionId` já foi registrado para evitar duplicidade de logs.
         2. Registra o ciclo `FocusSession`.
         3. Se `type === "focus"`, localiza a tarefa informada e incrementa `timeSpentMinutes` em +25 e `pomodorosCompleted` em +1.
-    *   *Resposta (201):* Retorna a sessão cadastrada com timestamp do servidor.
+    *   *Resposta (201):* Retorna a sessão cadastrada com timestamp do servidor. Reenvios com a mesma chave pelo mesmo usuário retornam 409 (`SESSION_ALREADY_RECORDED`).
 
 *   **GET `/sessions/stats`**
     *   Retorna as métricas formatadas e pré-calculadas em nível de banco de dados, reduzindo o processamento no front-end.

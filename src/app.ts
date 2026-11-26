@@ -6,6 +6,7 @@ import Fastify from "fastify";
 
 import { corsOptions } from "./config/cors.js";
 import { env } from "./config/env.js";
+import { sessionsRoutes } from "./modules/sessions/sessions.routes.js";
 import { tasksRoutes } from "./modules/tasks/tasks.routes.js";
 import { usersRoutes } from "./modules/users/users.routes.js";
 import { errorHandler, notFoundHandler } from "./shared/errors/errorHandler.js";
@@ -39,6 +40,7 @@ export async function createApp() {
 
   await app.register(usersRoutes);
   await app.register(tasksRoutes);
+  await app.register(sessionsRoutes);
 
   // Ponte Fastify -> Better Auth: o Better Auth fala a API fetch (Request/Response),
   // então convertemos a requisição, delegamos ao auth.handler e copiamos a resposta.
