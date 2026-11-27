@@ -314,3 +314,5 @@ Todas as operações de escrita e leitura de tarefas extraem o `userId` implicit
     *   *Payload:* `{ "focusDuration": 30, "shortBreakDuration": 10, "longBreakDuration": 20 }`
     *   *Validação:* Valores devem estar entre 1 e 180 (minutos).
     *   *Resposta (200):* Preferências atualizadas persistidas na nuvem.
+
+O campo opcional `timezone` em `PUT /settings` aceita nomes da base de fusos do PostgreSQL, como `America/Sao_Paulo`. Omiti-lo preserva o fuso salvo. A resposta inclui o fuso efetivo, com padrão `UTC`.

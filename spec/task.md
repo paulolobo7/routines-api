@@ -62,7 +62,7 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 
 ## Fase 4 — Sessions & Stats
 - [x] Schema: `clientSessionId` + `@@unique([userId, clientSessionId])` + `@@index([userId, completedAt, type])` + nova migration
-- [ ] Decisão de timezone 🔒 (campo vs header)
+- [x] Fuso salvo em TimerSettings.timezone (UTC por padrão).
 - [x] `POST /sessions` idempotente; `focus`+`taskId` incrementa task
 - [ ] `GET /sessions/stats` (today, sessões, streak, média, last7Days) no timezone do usuário
 - [ ] WEB: gerar `clientSessionId` ao iniciar o ciclo (`useTimer`)
@@ -70,7 +70,7 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [ ] Testes de idempotência, concorrência e fuso (America/Sao_Paulo)
 
 ## Fase 5 — Settings
-- [ ] `GET /settings` (defaults se vazio), `PUT /settings` (1–180)
+- [x] `GET /settings` (defaults se vazio), `PUT /settings` (1–180)
 - [ ] WEB: `useSettings` sincronizado; sync silencioso do `localStorage` no 1º login
 
 ## Fase 6 — Qualidade & Deploy
