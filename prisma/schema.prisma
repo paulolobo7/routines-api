@@ -119,6 +119,7 @@ model FocusSession {
 }
 
 model TimerSettings {
+  timezone           String   @default("UTC")
   id                 String   @id @default(uuid())
   userId             String   @unique
   focusDuration      Int      @default(25)

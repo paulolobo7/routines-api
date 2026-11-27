@@ -34,7 +34,7 @@ Já em `prisma/schema.prisma` (validado): `User`, `Session`, `Account`, `Verific
 Pendências do modelo:
 - `FocusSession.clientSessionId` (UUID, `@@unique([userId, clientSessionId])`) para idempotência.
 - `@@index([userId, completedAt, type])` em `FocusSession`.
-- Timezone do usuário (campo em `TimerSettings` ou header `X-User-Timezone`) — decidir.
+- Timezone do usuário salvo em `TimerSettings.timezone`, com padrão UTC.
 - `FocusSession.type` é `String`; avaliar enum Prisma.
 
 ## 5. Contrato da API
@@ -108,7 +108,6 @@ Código só quando o dev pedir; não sair da stack/estrutura sem aprovação; ex
 
 ## 11. Questões em aberto
 
-- Timezone: campo em `TimerSettings` ou header por requisição?
 - `PUT` ou `PATCH` para tasks?
 - Provedor de e-mail transacional (verificação/recuperação de senha) — fora do MVP.
 - Deploy alvo: PaaS + Postgres gerenciado (PLANO) ou bare-metal/pm2 (roadmap)?
