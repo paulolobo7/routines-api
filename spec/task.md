@@ -64,10 +64,10 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [x] Schema: `clientSessionId` + `@@unique([userId, clientSessionId])` + `@@index([userId, completedAt, type])` + nova migration
 - [x] Fuso salvo em TimerSettings.timezone (UTC por padrão).
 - [x] `POST /sessions` idempotente; `focus`+`taskId` incrementa task
-- [ ] `GET /sessions/stats` (today, sessões, streak, média, last7Days) no timezone do usuário
+- [x] `GET /sessions/stats` (today, sessões, streak, média, last7Days) no timezone do usuário
 - [ ] WEB: gerar `clientSessionId` ao iniciar o ciclo (`useTimer`)
 - [ ] WEB: `useStats` consumindo `/sessions/stats` com cache/fallback
-- [ ] Testes de idempotência, concorrência e fuso (America/Sao_Paulo)
+- [x] Testes de idempotência, concorrência e fuso (America/Sao_Paulo)
 
 ## Fase 5 — Settings
 - [x] `GET /settings` (defaults se vazio), `PUT /settings` (1–180)
