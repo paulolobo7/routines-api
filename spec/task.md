@@ -61,9 +61,9 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [ ] Teste com dois usuários
 
 ## Fase 4 — Sessions & Stats
-- [ ] Schema: `clientSessionId` + `@@unique([userId, clientSessionId])` + `@@index([userId, completedAt, type])` + nova migration
+- [x] Schema: `clientSessionId` + `@@unique([userId, clientSessionId])` + `@@index([userId, completedAt, type])` + nova migration
 - [ ] Decisão de timezone 🔒 (campo vs header)
-- [ ] `POST /sessions` idempotente; `focus`+`taskId` incrementa task
+- [x] `POST /sessions` idempotente; `focus`+`taskId` incrementa task
 - [ ] `GET /sessions/stats` (today, sessões, streak, média, last7Days) no timezone do usuário
 - [ ] WEB: gerar `clientSessionId` ao iniciar o ciclo (`useTimer`)
 - [ ] WEB: `useStats` consumindo `/sessions/stats` com cache/fallback

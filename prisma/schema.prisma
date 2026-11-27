@@ -104,6 +104,7 @@ model FocusSession {
   userId          String
   taskId          String?
   type            String // "focus" | "shortBreak" | "longBreak"
+  clientSessionId String   @db.Uuid
   durationMinutes Int
   completedAt     DateTime @default(now())
   createdAt       DateTime @default(now())
@@ -112,6 +113,8 @@ model FocusSession {
   user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   task Task? @relation(fields: [taskId], references: [id], onDelete: SetNull)
 
+  @@unique([userId, clientSessionId])
+  @@index([userId, completedAt, type])
   @@map("focus_session")
 }
 
