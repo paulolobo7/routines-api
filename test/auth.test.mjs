@@ -51,3 +51,37 @@ test("cadastro e login abrem sessões e logout encerra o acesso ao perfil", asyn
   assert.equal(nextProfile.json().data.id, userId);
   assert.equal((await profile(firstCookie)).statusCode, 401);
 });
+
+test("login devolve o mesmo erro para senha incorreta e e-mail sem cadastro", async (t) => {
+  assert.equal(process.env.NODE_ENV, "test");
+  const app = await createApp();
+  const email = randomUUID() + "@example.org";
+  t.after(async () => {
+    await prisma.user.deleteMany({ where: { email } });
+    await app.close();
+    await prisma.$disconnect();
+  });
+
+  const headers = { origin: process.env.CLIENT_ORIGIN };
+  const signup = await app.inject({
+    method: "POST", url: "/api/auth/sign-up/email", headers,
+    payload: { name: "Teste", email, password: randomUUID() },
+  });
+  assert.equal(signup.statusCode, 200);
+
+  const incorrectPassword = randomUUID();
+  async function loginError(address) {
+    const response = await app.inject({
+      method: "POST", url: "/api/auth/sign-in/email", headers,
+      payload: { email: address, password: incorrectPassword },
+    });
+    assert.equal(response.statusCode, 401);
+    assert.equal(response.cookies.some(cookie => cookie.name.endsWith(".session_token")), false);
+    return response.json();
+  }
+
+  const wrongPassword = await loginError(email);
+  const unknownEmail = await loginError(randomUUID() + "@example.org");
+  assert.equal(wrongPassword.code, "INVALID_EMAIL_OR_PASSWORD");
+  assert.deepEqual(unknownEmail, wrongPassword);
+});

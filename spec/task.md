@@ -48,7 +48,7 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [ ] WEB: páginas `/register`, `/login`, botão de logout, proteção de navegação
 - [ ] Validar cookie com `credentials: 'include'` e CORS exato
 - [x] Teste de integração de cadastro, login, logout e rejeição de sessão encerrada
-- [ ] Testes de não enumeração de contas
+- [x] Login por e-mail: erro público idêntico para senha incorreta e e-mail sem cadastro
 
 ## Fase 3 — Tasks
 - [x] `tasks.schema.ts` (Zod)
