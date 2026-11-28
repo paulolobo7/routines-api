@@ -136,3 +136,7 @@ pnpm dev
 ```
 
 A API estará rodando localmente em **`http://localhost:3333`** e pronta para processar requisições. Você pode testar abrindo **`http://localhost:3333/health`** no navegador.
+
+## Documentação interativa
+
+Com a API em desenvolvimento na porta padrão, abra `http://localhost:3333/docs/` para consultar as rotas de domínio. O contrato OpenAPI em JSON está em `/docs/json`. Para testar rotas privadas no Swagger UI, use uma sessão autenticada no mesmo host. A documentação é habilitada nos ambientes de desenvolvimento e teste.

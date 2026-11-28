@@ -75,7 +75,7 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [ ] WEB: `useSettings` sincronizado; sync silencioso do `localStorage` no 1º login
 
 ## Fase 6 — Qualidade & Deploy
-- [ ] Swagger (`@fastify/swagger` + UI) a partir dos schemas Zod, `GET /docs`
+- [x] Swagger (`@fastify/swagger` + UI) a partir dos schemas Zod, `GET /docs`
 - [ ] Vitest: unitários (services), integração (`inject`), E2E do front
 - [x] CI da API: install congelado, lint, typecheck, testes e build
 - [ ] CI do front-end
