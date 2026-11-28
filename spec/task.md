@@ -44,8 +44,9 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [x] Rate limit mais restrito em `/api/auth/*` *(10/min)*
 - [x] `auth.middleware.ts` (`requireAuth`, preHandler) com `auth.api.getSession` *(401 sem sessão; validado com app.inject)*
 - [x] `GET /users/me` *(validado com app.inject)*
-- [ ] WEB: instalar `better-auth` client, criar `authClient`
-- [ ] WEB: páginas `/register`, `/login`, botão de logout, proteção de navegação
+- [x] WEB: instalar `better-auth` client, criar `authClient`
+- [x] WEB: páginas `/register`, `/login` e botão de logout
+- [ ] WEB: proteção de navegação
 - [x] Validar cookie em Chromium com `credentials: 'include'` e CORS exato
 - [x] Teste de integração de cadastro, login, logout e rejeição de sessão encerrada
 - [x] Login por e-mail: erro público idêntico para senha incorreta e e-mail sem cadastro
@@ -56,7 +57,7 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [x] Rotas `GET/POST /tasks`, `PUT /tasks/:id`, `DELETE /tasks/:id` *(PUT parcial por enquanto; decisão PUT vs PATCH 🔒 ainda aberta)*
 - [x] Ownership: outro usuário → 404 *(validado com 2 usuários)*
 - [x] `POST /tasks/sync` (importação idempotente, via `clientId` + unique `(userId, clientId)`; migration `task_client_id`)
-- [ ] WEB: cliente HTTP tipado (`src/lib/api.ts`)
+- [x] WEB: cliente HTTP tipado (`src/lib/api.ts`)
 - [ ] WEB: `task-list.tsx` consumindo a API (loading, erro, toasts)
 - [ ] WEB: modal de importação do `localStorage` com prévia + flag `routines:migrated`
 - [x] Teste de integração de CRUD, isolamento entre dois usuários e reenvio da importação

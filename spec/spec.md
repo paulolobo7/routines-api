@@ -11,8 +11,8 @@ Evoluir o Routines (Pomodoro + tarefas + estatísticas) de app 100% `localStorag
 
 | Repo | Stack | Estado |
 |---|---|---|
-| `routines/` | Next.js 16, React 19, TS, Tailwind 4, shadcn/Radix, Recharts | UI completa e funcional, tudo em `localStorage`. Sem auth, sem cliente HTTP. |
-| `routines-api/` | Node 24, Fastify 5, TS strict, Prisma 7 + `@prisma/adapter-pg`, PostgreSQL 16 (Docker), Zod 4, Better Auth | Só fundação: app Fastify com helmet/cors/rate-limit/`/health`, `env.ts`, schema Prisma completo. Sem módulos de domínio, sem auth montado. |
+| `routines/` | Next.js 16, React 19, TS, Tailwind 4, shadcn/Radix, Recharts | Sessão via Better Auth e cliente HTTP de tarefas em `src/lib/api.ts`. A lista de tarefas e o histórico do timer ainda usam armazenamento local. |
+| `routines-api/` | Node 24, Fastify 5, TS strict, Prisma 7 + `@prisma/adapter-pg`, PostgreSQL 16 (Docker), Zod 4, Better Auth | API com autenticação, perfil, tarefas, sessões, estatísticas e configurações. O contrato OpenAPI está em `/docs/json` em desenvolvimento. |
 
 ## 3. Decisões vigentes
 
