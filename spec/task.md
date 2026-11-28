@@ -46,7 +46,7 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [x] `GET /users/me` *(validado com app.inject)*
 - [ ] WEB: instalar `better-auth` client, criar `authClient`
 - [ ] WEB: páginas `/register`, `/login`, botão de logout, proteção de navegação
-- [ ] Validar cookie com `credentials: 'include'` e CORS exato
+- [x] Validar cookie em Chromium com `credentials: 'include'` e CORS exato
 - [x] Teste de integração de cadastro, login, logout e rejeição de sessão encerrada
 - [x] Login por e-mail: erro público idêntico para senha incorreta e e-mail sem cadastro
 
