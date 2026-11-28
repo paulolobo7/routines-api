@@ -4,7 +4,7 @@ Derivado de `spec.md`. Legenda: `[x]` feito e verificado no código · `[ ]` pen
 Repo: **API** = `routines-api`, **WEB** = `routines`.
 
 ## ▶ Onde paramos
-**Atualizado em 2026-11-09.** **Fase 1 concluída (código).** API sobe, banco migrado (7 tabelas), `database.ts`, `cors.ts`, `AppError`/`errorHandler` e ESLint prontos; `pnpm typecheck` e `pnpm lint` passam. Único item adiado: teste automatizado de `/health` (Vitest, Fase 6). **Próximo passo: Fase 2 — Better Auth.**
+**Atualizado em 2026-11-28.** A fase de fundação inclui o teste automatizado de `GET /health`. A CI executa a suíte de integração da API em cada PR. Os checklists abaixo registram as entregas e pendências por fase.
 
 ---
 
@@ -36,7 +36,7 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [x] `AppError` + `errorHandler` (formato `{ error: { code, message, details?, requestId } }`) *(AppError, ZodError, 4xx do Fastify, 500 genérico e 404 testados; 429 do rate limit não exercitado)*
 - [x] Scripts `lint` e `typecheck`; ESLint 10 + typescript-eslint configurados
 - [x] `pnpm install` (lockfile ressincronizado)
-- [ ] Teste automatizado de `/health` (via `app.inject`) — hoje validado só manualmente; depende de Vitest (Fase 6)
+- [x] Teste automatizado de `GET /health` via `app.inject` e `node:test`: acesso público, status 200, resposta JSON e `x-request-id`.
 
 ## Fase 2 — Autenticação
 - [x] `src/shared/utils/auth.ts` (Better Auth + adapter Prisma, `trustedOrigins`, cookies seguros)
