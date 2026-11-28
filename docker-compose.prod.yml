@@ -1,0 +1,31 @@
+services:
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Informe a URL do PostgreSQL}
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      target: runtime
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      PORT: 3333
+      DATABASE_URL: ${DATABASE_URL:?Informe a URL do PostgreSQL}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:?Informe a origem do front-end}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Informe a URL pública da API}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Informe o segredo do Better Auth}
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-3333}:3333"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3333/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
