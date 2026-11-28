@@ -6,6 +6,7 @@ import Fastify from "fastify";
 
 import { corsOptions } from "./config/cors.js";
 import { env } from "./config/env.js";
+import { registerDocs } from "./config/openapi.js";
 import { settingsRoutes } from "./modules/settings/settings.routes.js";
 import { sessionsRoutes } from "./modules/sessions/sessions.routes.js";
 import { tasksRoutes } from "./modules/tasks/tasks.routes.js";
@@ -34,6 +35,8 @@ export async function createApp() {
 
   app.setErrorHandler(errorHandler);
   app.setNotFoundHandler(notFoundHandler);
+
+  if (env.NODE_ENV !== "production") await registerDocs(app);
 
   app.get("/health", async () => ({
     data: { status: "ok" },
