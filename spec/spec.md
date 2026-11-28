@@ -78,8 +78,6 @@ Helmet, rate limit (100/min geral, mais restrito em auth), CORS só para `CLIENT
 
 **Divergências ainda abertas**
 Nenhuma da lista original de código da Fase 1. Restam as de documentação (itens 8 a 12).
-8. `PLANO.md` descreve a API "sem `src/`, schema ou Better Auth" e referencia `../routines/docs/ROADMAP.md` etc., que não existem. Tem 5 fases; CLAUDE.md e roadmap têm 6 (Settings separada, deploy na 6).
-9. `roadmap.md` tem a nota de 30/09 inserida no meio da tabela de status, quebrando a tabela; Fase 6 menciona deploy bare-metal/pm2 enquanto o PLANO fala em Postgres gerenciado.
 10. CLAUDE.md diz Fase 1 ~90% e lista etapas já feitas como "próximas" (env.ts, schema, server.ts).
 11. Front: `pnpm-workspace.yaml` não rastreado e `page.tsx` modificado sem commit; README ainda diz "Persistência local" (correto hoje, mudará).
 12. API sem scripts de `lint`/`typecheck`/`test`; sem ESLint configurado.
@@ -110,5 +108,5 @@ Código só quando o dev pedir; não sair da stack/estrutura sem aprovação; ex
 
 - `PUT` ou `PATCH` para tasks?
 - Provedor de e-mail transacional (verificação/recuperação de senha) — fora do MVP.
-- Deploy alvo: PaaS + Postgres gerenciado (PLANO) ou bare-metal/pm2 (roadmap)?
+- Deploy alvo: plataforma gerenciada ou servidor administrado pela equipe?
 - Migrar o histórico de sessões do `localStorage` (Fase 4) ou só tarefas e settings?

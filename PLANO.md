@@ -1,6 +1,6 @@
 # Plano de implementação full stack — Routines
 
-Atualizado em 05/08/2026. Este documento substitui o plano legado de JWT manual e deve ser lido junto do [roadmap canônico](../routines/docs/ROADMAP.md).
+Atualizado em 28/11/2026. Consulte as entregas e pendências por fase no [checklist](spec/task.md).
 
 ## Objetivo
 
@@ -17,14 +17,14 @@ Não introduzimos código, dependências ou mudanças de infraestrutura fora do 
 | Área | Estado |
 |---|---|
 | Front-end | Next.js 16 funcional; tarefas, timer, estatísticas e configurações persistem em `localStorage`. |
-| API | Repositório separado com Fastify, Prisma e infraestrutura inicial de dependências; ainda não possui `src/`, schema Prisma ou migrations. |
-| Banco local | `compose.yaml` e `.env.example` existem na API; Docker está disponível no WSL, mas o banco do Routines ainda não foi iniciado. |
-| Autenticação | Ainda não implementada; Better Auth não está instalado. |
+| API | Fastify e Prisma com rotas de perfil, tarefas, sessões, estatísticas e configurações. |
+| Banco local | `compose.yaml` e `.env.example` existem na API; o CI aplica as migrations em PostgreSQL 16 descartável. |
+| Autenticação | Better Auth implementado com sessões por cookie e testes de integração em Chromium. |
 
 ## Decisões vigentes
 
 - Manter `routines` (Next.js) e `routines-api` (Fastify) como repositórios separados.
-- Usar PostgreSQL 16 em Docker no desenvolvimento e PostgreSQL gerenciado em produção.
+- Usar PostgreSQL 16 em Docker no desenvolvimento. A hospedagem da API e do banco de produção está em aberto.
 - Usar Better Auth com adapter Prisma dentro da API Fastify.
 - Usar e-mail/senha inicialmente, sessões por cookies `HttpOnly` e o cliente oficial no Next.js.
 - A API valida sessão e ownership em toda rota de domínio; o front-end apenas melhora a navegação e a experiência.
@@ -48,16 +48,14 @@ Os modelos de autenticação (`user`, `session`, `account` e `verification`) vê
 
 ## Roadmap por dependências
 
-### Fase 0 — Decisões e documentação
+### Decisões iniciais
 
 - [x] Definir API Fastify separada.
-- [x] Definir PostgreSQL em Docker local e gerenciado em produção.
+- [x] Definir PostgreSQL em Docker para desenvolvimento.
 - [x] Definir Better Auth + Prisma e migração gradual do `localStorage`.
 - [x] Documentar contratos, ambiente, segurança e estratégia de testes.
 
 ### Fase 1 — Fundação da API
-
-Bloqueio atual: habilitar a integração do Docker Desktop com esta distribuição WSL.
 
 1. Confirmar `docker compose` e subir o PostgreSQL com `compose.yaml`.
 2. Instalar Better Auth e configurar `BETTER_AUTH_SECRET` e `BETTER_AUTH_URL`.
@@ -87,20 +85,24 @@ Aceite: não há token ou credencial no `localStorage`; o usuário autenticado m
 
 Aceite: cada usuário lê e altera somente as próprias tarefas, sem perda dos dados locais existentes.
 
-### Fase 4 — Sessões, estatísticas e configurações
+### Fase 4 — Sessões e estatísticas
 
 1. Implementar `POST /sessions` com chave de idempotência para impedir métricas duplicadas.
 2. Mover cálculo de stats para a API, com timezone do perfil definido.
-3. Migrar `TimerSettings` e depois o histórico de sessões.
+3. Definir a estratégia de importação do histórico de sessões antes de migrar os dados locais.
 4. Remover fallbacks de domínio somente após estabilidade e confirmação do usuário.
 
 O timer em andamento, preferências visuais, notificações e estado temporário de interface continuam locais.
 
-### Fase 5 — Qualidade e deploy
+### Fase 5 — Configurações do temporizador
+
+Persistir as durações e o fuso por usuário em `TimerSettings`. Integrar o front-end a `GET /settings` e `PUT /settings`, preservando as preferências locais na primeira sincronização.
+
+### Fase 6 — Qualidade e deploy
 
 1. Cobrir fluxos críticos com testes unitários, integração Fastify e E2E.
 2. Criar CI com install congelado, lint, typecheck, testes e build em cada repositório.
-3. Publicar API e PostgreSQL gerenciado, aplicar migrations de produção e configurar backups/monitoramento.
+3. Escolher a hospedagem e definir como aplicar migrations, restaurar backups e monitorar a API antes da publicação.
 4. Validar cookies, CORS e sessão nos domínios HTTPS de produção antes da divulgação.
 
 ## Contrato inicial da API
@@ -108,18 +110,17 @@ O timer em andamento, preferências visuais, notificações e estado temporário
 | Rotas | Proteção |
 |---|---|
 | `GET /health` | pública |
-| `GET|POST|PATCH|DELETE /tasks` | sessão + ownership |
+| `GET /users/me` | sessão |
+| `GET /tasks, POST /tasks, POST /tasks/sync, PUT /tasks/:id, DELETE /tasks/:id` | sessão + ownership |
 | `GET|PUT /settings` | sessão |
-| `GET|POST /sessions`, `GET /sessions/stats` | sessão + ownership quando houver task |
+| `POST /sessions`, `GET /sessions/stats` | sessão + ownership quando houver task |
 | `GET|POST /api/auth/*` | handler do Better Auth |
 
 As respostas de domínio usam `{ data }`; erros usam `{ error: { code, message, details?, requestId } }`. A API nunca aceita `userId` vindo do cliente, registra segredos nos logs ou usa CORS com `*` junto de cookies.
 
 ## Referências internas
 
-- [Roadmap](../routines/docs/ROADMAP.md)
-- [Autenticação](../routines/docs/architecture/AUTHENTICATION.md)
-- [Arquitetura da API](../routines/docs/architecture/BACKEND-ARCHITECTURE.md)
-- [Modelo de dados](../routines/docs/architecture/database-erd.md)
-- [Design da API](../routines/docs/api/API-DESIGN.md)
-- [Migração de localStorage](../routines/docs/api/LOCAL-STORAGE-MIGRATION.md)
+- [Roadmap da API](docs/api-roadmap.md)
+- [Contratos e modelo de dados](docs/api-technical-docs.md)
+- [Schema Prisma](prisma/schema.prisma)
+- [Especificação e critérios de aceite](spec/spec.md)

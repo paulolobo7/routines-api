@@ -86,6 +86,6 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 ## Documentação e higiene
 - [x] Atualizar `CLAUDE.md` (checkpoint reescrito com o estado real + pegadinha do Docker)
 - [x] Atualizar `docs/api-roadmap.md` (tabela de status consertada, itens de migration marcados) e `docs/api-session-log.md` (entrada de 05/11)
-- [ ] Alinhar a Fase 6 do roadmap com o PLANO.md (deploy bare-metal/pm2 vs Postgres gerenciado)
-- [ ] Reconciliar `PLANO.md` (5 vs 6 fases; links para `routines/docs/*` inexistentes — criar ou remover)
+- [x] Alinhar a Fase 6 do roadmap com o PLANO.md (deploy bare-metal/pm2 vs Postgres gerenciado)
+- [x] Reconciliar `PLANO.md` (5 vs 6 fases; links para `routines/docs/*` inexistentes — criar ou remover)
 - [ ] WEB: commitar/descartar `page.tsx` modificado e `pnpm-workspace.yaml`; atualizar README após integração
