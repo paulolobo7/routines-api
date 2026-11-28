@@ -8,9 +8,11 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
 FROM dependencies AS migrate
+RUN chown -R node:node node_modules/.pnpm/@prisma+engines@*/node_modules/@prisma/engines
 COPY prisma.config.ts ./
 COPY prisma ./prisma
 USER node
+RUN DATABASE_URL=postgresql://localhost/build node_modules/.bin/prisma version
 CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 
 FROM dependencies AS build
