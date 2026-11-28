@@ -33,7 +33,7 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [x] Criar `src/modules/{users,tasks,sessions,settings}`, `src/shared/{middlewares,errors,utils}` *(`src/modules/auth/` removida: o Better Auth gera as próprias rotas)*
 - [x] `src/config/database.ts` (PrismaClient com adapter-pg) *(validado com consulta real; lembrar de `pnpm db:generate` após migrations)*
 - [x] `src/config/cors.ts` (extraído do `app.ts`, comportamento idêntico)
-- [x] `AppError` + `errorHandler` (formato `{ error: { code, message, details?, requestId } }`) *(AppError, ZodError, 4xx do Fastify, 500 genérico e 404 testados; 429 do rate limit não exercitado)*
+- [x] `AppError` + `errorHandler` (formato `{ error: { code, message, details?, requestId } }`) *(AppError, ZodError, 4xx do Fastify, 500 genérico e 404 testados; resposta 429 da autenticação coberta por teste automatizado)*
 - [x] Scripts `lint` e `typecheck`; ESLint 10 + typescript-eslint configurados
 - [x] `pnpm install` (lockfile ressincronizado)
 - [x] Teste automatizado de `GET /health` via `app.inject` e `node:test`: acesso público, status 200, resposta JSON e `x-request-id`.
