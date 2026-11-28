@@ -79,7 +79,7 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [ ] Vitest: unitários (services), integração (`inject`), E2E do front
 - [x] CI da API: install congelado, lint, typecheck, testes e build
 - [ ] CI do front-end
-- [ ] `Dockerfile` multi-stage + `docker-compose.prod.yml`
+- [x] `Dockerfile` multi-stage + `docker-compose.prod.yml`
 - [ ] Deploy 🔒 (PaaS+Postgres gerenciado vs bare-metal), migrations de produção, backups, monitoramento
 - [ ] Validar cookies/CORS/sessão em HTTPS de produção
 
