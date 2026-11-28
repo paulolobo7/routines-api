@@ -58,7 +58,7 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [ ] WEB: cliente HTTP tipado (`src/lib/api.ts`)
 - [ ] WEB: `task-list.tsx` consumindo a API (loading, erro, toasts)
 - [ ] WEB: modal de importação do `localStorage` com prévia + flag `routines:migrated`
-- [ ] Teste com dois usuários
+- [x] Teste de integração de CRUD, isolamento entre dois usuários e reenvio da importação
 
 ## Fase 4 — Sessions & Stats
 - [x] Schema: `clientSessionId` + `@@unique([userId, clientSessionId])` + `@@index([userId, completedAt, type])` + nova migration
