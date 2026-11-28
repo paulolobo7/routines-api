@@ -67,7 +67,7 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [x] Fuso salvo em TimerSettings.timezone (UTC por padrão).
 - [x] `POST /sessions` idempotente; `focus`+`taskId` incrementa task
 - [x] `GET /sessions/stats` (today, sessões, streak, média, last7Days) no timezone do usuário
-- [ ] WEB: gerar `clientSessionId` ao iniciar o ciclo (`useTimer`)
+- [x] WEB: gerar `clientSessionId` ao iniciar o ciclo (`useTimer`)
 - [ ] WEB: `useStats` consumindo `/sessions/stats` com cache/fallback
 - [x] Testes de idempotência, concorrência e fuso (America/Sao_Paulo)
 
@@ -79,7 +79,7 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 - [x] Swagger (`@fastify/swagger` + UI) a partir dos schemas Zod, `GET /docs`
 - [ ] Vitest: unitários (services), integração (`inject`), E2E do front
 - [x] CI da API: install congelado, lint, typecheck, testes e build
-- [ ] CI do front-end
+- [x] CI do front-end
 - [x] `Dockerfile` multi-stage + `docker-compose.prod.yml`
 - [ ] Deploy 🔒 (PaaS+Postgres gerenciado vs bare-metal), migrations de produção, backups, monitoramento
 - [ ] Validar cookies/CORS/sessão em HTTPS de produção
