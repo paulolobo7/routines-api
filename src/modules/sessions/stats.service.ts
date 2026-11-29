@@ -1,4 +1,4 @@
-import { getDailyTotals } from "./stats.repository.js";
+import { getDailyTotals, type DailyTotals } from "./stats.repository.js";
 
 const weekdays = ["dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "sáb."];
 
@@ -10,7 +10,10 @@ function formatMinutes(total: number) {
 }
 
 export async function getStats(userId: string, now = new Date()) {
-  const rows = await getDailyTotals(userId, now);
+  return summarizeDays(await getDailyTotals(userId, now));
+}
+
+export function summarizeDays(rows: DailyTotals[]) {
   const days = new Map(rows.map(row => [row.daysAgo, row]));
   const today = days.get(0);
   const active = rows.filter(row => row.focusSessions > 0);

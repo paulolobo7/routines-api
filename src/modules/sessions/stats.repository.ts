@@ -1,6 +1,6 @@
 import { prisma } from "../../config/database.js";
 
-interface DailyTotals {
+export interface DailyTotals {
   daysAgo: number;
   todayWeekday: number;
   sessions: number;
