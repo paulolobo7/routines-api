@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { summarizeDays } from "../src/modules/sessions/stats.service.ts";
+import { test } from "vitest";
+import { summarizeDays } from "../../src/modules/sessions/stats.service.ts";
 
 // Domingo como referência para exercitar a virada da semana.
 function day(daysAgo, minutes, focusSessions, sessions = focusSessions) {

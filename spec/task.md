@@ -77,7 +77,8 @@ Repo: **API** = `routines-api`, **WEB** = `routines`.
 
 ## Fase 6 — Qualidade & Deploy
 - [x] Swagger (`@fastify/swagger` + UI) a partir dos schemas Zod, `GET /docs`
-- [ ] Vitest: unitários (services), integração (`inject`), E2E do front
+- [x] API: testes unitários dos serviços com Vitest e integração via Fastify `inject`
+- [ ] WEB: testes E2E dos fluxos do front-end
 - [x] CI da API: install congelado, lint, typecheck, testes e build
 - [x] CI do front-end
 - [x] `Dockerfile` multi-stage + `docker-compose.prod.yml`
