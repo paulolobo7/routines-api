@@ -21,8 +21,8 @@ export const tasksRepository = {
   },
 
   update: async (userId: string, id: string, data: UpdateTaskInput) => {
-    const { count } = await prisma.task.updateMany({ where: { id, userId }, data });
-    return count === 0 ? null : prisma.task.findFirst({ where: { id, userId } });
+    const [updated] = await prisma.task.updateManyAndReturn({ where: { id, userId }, data });
+    return updated ?? null;
   },
 
   remove: async (userId: string, id: string) => {
