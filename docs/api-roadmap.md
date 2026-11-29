@@ -17,6 +17,8 @@ Este documento estabelece o roadmap estratégico passo a passo para a construç�
 
 O [checklist de execução](../spec/task.md) acompanha o estado de cada entrega. As etapas abaixo descrevem o escopo planejado.
 
+O [guia de integração do painel](integracao-frontend.md) detalha o registro de ciclos, a fila de reenvio, os ajustes e a importação de tarefas.
+
 ## 🛠️ Checklists Acionáveis por Fase
 
 ### Fase 1: Configuração Inicial & Fundação (Banco de Dados & Prisma)
