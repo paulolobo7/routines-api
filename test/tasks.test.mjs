@@ -48,6 +48,18 @@ test("CRUD e importação de tarefas mantêm os dados separados por conta", asyn
   assert.equal((await other("PUT", path, { completed: false })).statusCode, 404);
   assert.equal((await other("DELETE", path)).statusCode, 404);
 
+  for (const field of ["timeSpentMinutes", "pomodorosCompleted"]) {
+    const invalid = await owner("PUT", path, { [field]: 2 ** 31 });
+    assert.equal(invalid.statusCode, 400);
+    assert.equal(invalid.json().error.code, "VALIDATION_ERROR");
+  }
+  const tooManyMinutes = await owner("POST", "/tasks/sync", {
+    tasks: [{ clientId: "fora-do-limite", title: "Importada", pomodorosNeeded: 1, timeSpentMinutes: 2 ** 31 }],
+  });
+  assert.equal(tooManyMinutes.statusCode, 400);
+  assert.equal(tooManyMinutes.json().error.code, "VALIDATION_ERROR");
+  assert.deepEqual(await listIds(owner), [task.id]);
+
   const titles = ["Primeira revisão", "Segunda revisão"];
   const responses = await Promise.all(titles.map(title => owner("PUT", path, { title })));
   for (const [index, response] of responses.entries()) {
