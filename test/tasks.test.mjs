@@ -56,12 +56,18 @@ test("CRUD e importação de tarefas mantêm os dados separados por conta", asyn
     assert.equal(data.created, created);
     assert.equal(data.skipped, skipped);
     assert.equal(data.tasks.length, 1);
-    return data.tasks[0].id;
+    return data.tasks[0];
   }
 
-  const imported = await sync(owner, 1, 0);
-  assert.equal(await sync(owner, 0, 1), imported);
-  const otherImported = await sync(other, 1, 0);
+  const { id: imported } = await sync(owner, 1, 0);
+  const changes = { title: "Notas revisadas", completed: true, timeSpentMinutes: 25 };
+  assert.equal((await owner("PUT", "/tasks/" + imported, changes)).statusCode, 200);
+  const replayed = await sync(owner, 0, 1);
+  assert.equal(replayed.id, imported);
+  assert.equal(replayed.title, changes.title);
+  assert.equal(replayed.completed, true);
+  assert.equal(replayed.timeSpentMinutes, 25);
+  const { id: otherImported } = await sync(other, 1, 0);
   assert.notEqual(otherImported, imported);
   assert.deepEqual(await listIds(owner), [task.id, imported].sort());
   assert.equal((await owner("DELETE", path)).statusCode, 204);
