@@ -29,3 +29,5 @@ export async function recordSession(userId: string, input: CreateSessionInput) {
     return { status: "created", session } as const;
   });
 }
+
+export const sessionsRepository = { record: recordSession };
