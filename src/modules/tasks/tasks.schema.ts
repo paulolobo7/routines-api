@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 // Limites espelham o front (task-list.tsx): 1 a 12 pomodoros, titulo com trim e nao vazio.
+const counter = z.int32().nonnegative();
 const title = z.string().trim().min(1).max(200);
 const pomodorosNeeded = z.number().int().min(1).max(12);
 
@@ -11,8 +12,8 @@ export const updateTaskSchema = z
   .object({
     title,
     pomodorosNeeded,
-    pomodorosCompleted: z.number().int().min(0),
-    timeSpentMinutes: z.number().int().min(0),
+    pomodorosCompleted: counter,
+    timeSpentMinutes: counter,
     completed: z.boolean(),
   })
   .partial()
@@ -30,7 +31,7 @@ export const syncTasksSchema = z
             title,
             pomodorosNeeded,
             pomodorosCompleted: z.number().int().min(0).max(12).default(0),
-            timeSpentMinutes: z.number().int().min(0).default(0),
+            timeSpentMinutes: counter.default(0),
             completed: z.boolean().default(false),
             createdAt: z.coerce.date().optional(),
           })
