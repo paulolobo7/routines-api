@@ -1,5 +1,8 @@
 @host = http://localhost:3333
 
+# Execute em uma API local de desenvolvimento. Ative o cookie jar do cliente HTTP.
+# Os nomes de requisição e as referências abaixo usam a sintaxe do REST Client.
+
 ### Health check (público)
 GET {{host}}/health
 
@@ -26,11 +29,65 @@ Content-Type: application/json
   "password": "senha-de-teste-123"
 }
 
-### Logout (Better Auth)
+### Perfil autenticado
+GET {{host}}/users/me
+
+### Listar tarefas
+GET {{host}}/tasks
+
+### Criar tarefa de exemplo
+# @name criarTarefa
+POST {{host}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Revisar planejamento",
+  "pomodorosNeeded": 2
+}
+
+### Atualizar a tarefa criada acima
+PUT {{host}}/tasks/{{criarTarefa.response.body.$.data.id}}
+Content-Type: application/json
+
+{ "title": "Revisar planejamento da semana" }
+
+### Registrar um foco na tarefa (reenvio da mesma chave retorna 409)
+POST {{host}}/sessions
+Content-Type: application/json
+
+{
+  "taskId": "{{criarTarefa.response.body.$.data.id}}",
+  "clientSessionId": "f052d3c5-dda5-434f-97be-316655eeee33",
+  "type": "focus",
+  "durationMinutes": 25
+}
+
+### Consultar estatísticas da conta
+GET {{host}}/sessions/stats
+
+### Consultar preferências
+GET {{host}}/settings
+
+### Salvar preferências da conta de exemplo
+PUT {{host}}/settings
+Content-Type: application/json
+
+{
+  "focusDuration": 25,
+  "shortBreakDuration": 5,
+  "longBreakDuration": 15,
+  "timezone": "America/Sao_Paulo"
+}
+
+### Importar uma tarefa local (reenvio contabilizado em skipped)
+POST {{host}}/tasks/sync
+Content-Type: application/json
+
+{ "tasks": [{ "clientId": "exemplo-local-1", "title": "Ler notas", "pomodorosNeeded": 1 }] }
+
+### Excluir a tarefa criada por criarTarefa
+DELETE {{host}}/tasks/{{criarTarefa.response.body.$.data.id}}
+
+### Encerrar sessão
 POST {{host}}/api/auth/sign-out
-
-### Usuário da sessão
-# GET {{host}}/users/me
-
-### Tarefas
-# GET {{host}}/tasks
+Origin: http://localhost:3000
