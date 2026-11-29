@@ -61,6 +61,29 @@ test("Chromium aplica CORS e usa o cookie de sessão entre origens locais", asyn
   assert.equal(authenticated.body.data.email, email);
   assert.equal((await profile("omit")).status, 401);
 
+  // O navegador faz o preflight antes de permitir PUT e DELETE da origem do front.
+  const created = await page.evaluate(async origin => {
+    const response = await fetch(origin + "/tasks", {
+      method: "POST", credentials: "include", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Tarefa para o teste de CORS" }),
+    });
+    return { status: response.status, task: (await response.json()).data };
+  }, apiOrigin);
+  assert.equal(created.status, 201);
+  const taskUrl = apiOrigin + "/tasks/" + created.task.id;
+  const updated = await page.evaluate(async url => {
+    const response = await fetch(url, {
+      method: "PUT", credentials: "include", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ completed: true }),
+    });
+    return { status: response.status, task: (await response.json()).data };
+  }, taskUrl);
+  assert.equal(updated.status, 200);
+  assert.equal(updated.task.completed, true);
+  const deleted = await page.evaluate(async url =>
+    (await fetch(url, { method: "DELETE", credentials: "include" })).status, taskUrl);
+  assert.equal(deleted, 204);
+
   await page.goto(otherOrigin);
   await assert.rejects(profile("include"), /Failed to fetch/);
   await page.goto(allowedOrigin);
