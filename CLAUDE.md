@@ -182,53 +182,26 @@ longBreakDuration:  15 (minutos)
 
 ## Docker
 
-- `docker-compose.yml` → ambiente de desenvolvimento (PostgreSQL 16 + volume persistente)
-- `docker-compose.prod.yml` → produção (a definir na Fase 6)
-- `Dockerfile` → multi-stage build (a definir na Fase 6)
-- Banco de dados SOMENTE via Docker — não instalar PostgreSQL localmente
+- `compose.yaml` fornece o PostgreSQL 16 de desenvolvimento e seu volume persistente.
+- `Dockerfile` gera imagens para executar a API e aplicar migrations. O `docker-compose.prod.yml` inicia a API após a conclusão das migrations.
+- O [guia de execução local](docs/api-local-setup.md) descreve a instalação e a validação do banco.
 
----
+## Roadmap e checkpoint
 
-## Roadmap
+Situação do backend em 29/11/2026, após a integração da PR #34.
 
-- **Fase 1** ✅ concluída (código) — Fundação: Fastify + Zod + Prisma + PostgreSQL (Docker), banco migrado, `database.ts`, `cors.ts`, `AppError`/`errorHandler`, ESLint. Único item adiado: teste automatizado de `/health` (exige Vitest, previsto na Fase 6)
-- **Fase 2** ⚪ não iniciada — Autenticação Segura (Better Auth + cookies)
-- **Fase 3** ⚪ não iniciada — Piloto de Tasks (CRUD + sincronização com o front-end)
-- **Fase 4** ⚪ não iniciada — Registro de Sessões (FocusSession) & Stats
-- **Fase 5** ⚪ não iniciada — Configurações do Temporizador (TimerSettings)
-- **Fase 6** ⚪ não iniciada — Documentação (Swagger), Testes & Deploy
+| Fase | Entregas verificadas na dev |
+|---|---|
+| Fundação | Fastify, Prisma, PostgreSQL, tratamento de erros, limites de requisições e teste de `GET /health`. |
+| Autenticação | Better Auth por cookie, `GET /users/me`, cadastro, login e logout. O CI verifica cookies e CORS em Chromium, inclusive em HTTPS local. |
+| Tarefas | CRUD autenticado e `POST /tasks/sync` idempotente com isolamento por usuário. |
+| Sessões e estatísticas | Registro de ciclos por `clientSessionId`, atualização da tarefa vinculada e agregação no fuso do perfil. |
+| Configurações | `GET /settings` e `PUT /settings` para durações e fuso horário. |
+| Qualidade e deploy | OpenAPI, CI, empacotamento Docker, encerramento ordenado e ensaio de restauração de backup em PostgreSQL descartável. |
 
-Checklists detalhados de cada fase em `docs/api-roadmap.md`.
+A decisão de hospedagem permanece aberta. Depois da escolha, será preciso configurar banco, migrations, backups e monitoramento de produção e validar a sessão nos domínios HTTPS definitivos. O [checklist](spec/task.md) acompanha as pendências por fase.
 
----
-
-## ⏸️ Checkpoint — onde paramos
-
-> Checkpoint detalhado e acionável em `spec/task.md`; o retrato completo do estado real do código está em `spec/spec.md`. Atualizado em 09/11/2026.
-
-**Fase 1 — concluído:**
-- [x] Dependências instaladas (incluindo `better-auth`; `bcrypt` e `jsonwebtoken` removidos) e lockfile sincronizado
-- [x] `tsconfig.json` (strict mode)
-- [x] Scripts do `package.json`: `dev` (com `--env-file=.env`), `build`, `start`, `typecheck`, `lint`, `db:migrate`, `db:generate`, `db:studio`
-- [x] `compose.yaml` com PostgreSQL 16 + healthcheck
-- [x] `.env` e `.env.example` (este último saiu do `.gitignore`)
-- [x] `src/config/env.ts` validando as 6 variáveis com Zod
-- [x] `src/config/database.ts` — `PrismaClient` com `@prisma/adapter-pg`
-- [x] `src/config/cors.ts` — origem exata do front + `credentials: true`
-- [x] `src/shared/errors/AppError.ts` e `errorHandler.ts` — formato `{ error: { code, message, details?, requestId } }`; `ZodError` → 400, erro inesperado → 500 genérico
-- [x] `src/app.ts` (helmet, cors, rate-limit, `x-request-id`, error/notFound handlers) e `src/server.ts` em `0.0.0.0`
-- [x] `GET /health` respondendo `200` com `{"data":{"status":"ok"}}`
-- [x] `schema.prisma` completo e migration `20261105234218_init` aplicada (7 tabelas em snake_case)
-- [x] ESLint 10 + typescript-eslint (`eslint.config.mjs`, regras `recommended`)
-- [x] Estrutura de pastas `src/modules/{users,tasks,sessions,settings}` (vazias) e `src/shared/{middlewares,errors,utils}`; `src/modules/auth/` removida (não existe por decisão)
-
-**Adiado:** teste automatizado de `/health` (via `app.inject`) — exige Vitest, previsto na Fase 6.
-
-**Próxima etapa:** Fase 2 — Better Auth em `src/shared/utils/auth.ts`, montagem de `/api/auth/*`, `auth.middleware.ts` e `GET /users/me`.
-
-**Lembrete de Prisma 7:** `prisma migrate dev` **não** regenera o client. Depois de toda migration, rodar `pnpm db:generate` (o client fica em `src/generated/`, ignorado no git).
-
-**Pegadinha de ambiente:** se o Prisma falhar com `P1001: Can't reach database server`, o container pode ter sido reutilizado sem o mapeamento de porta — rodar `docker compose up -d --force-recreate`.
+Após alterar o schema ou aplicar migrations no desenvolvimento, execute `pnpm db:generate` para atualizar o cliente em `src/generated/`. Para diagnosticar `P1001`, confira primeiro a porta publicada em `docker compose ps db` e a conexão em `DATABASE_URL`.
 
 ---
 
