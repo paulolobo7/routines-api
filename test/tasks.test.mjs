@@ -48,6 +48,13 @@ test("CRUD e importação de tarefas mantêm os dados separados por conta", asyn
   assert.equal((await other("PUT", path, { completed: false })).statusCode, 404);
   assert.equal((await other("DELETE", path)).statusCode, 404);
 
+  const titles = ["Primeira revisão", "Segunda revisão"];
+  const responses = await Promise.all(titles.map(title => owner("PUT", path, { title })));
+  for (const [index, response] of responses.entries()) {
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.json().data.title, titles[index]);
+  }
+
   const batch = { tasks: [{ clientId: "123", title: "Revisar notas", pomodorosNeeded: 2 }] };
   async function sync(client, created, skipped) {
     const response = await client("POST", "/tasks/sync", batch);
