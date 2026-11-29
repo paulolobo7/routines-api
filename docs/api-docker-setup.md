@@ -263,3 +263,7 @@ Para rodar o Prisma Studio de dentro do container da API e conseguir acessá-lo 
 Na raiz do repositório, execute `docker compose -f docker-compose.prod.yml up -d --build api` com `DATABASE_URL`, `CLIENT_ORIGIN`, `BETTER_AUTH_URL` e `BETTER_AUTH_SECRET` definidos no ambiente ou no arquivo de variáveis do Compose. O PostgreSQL deve estar acessível de dentro dos contêineres. Use as URLs públicas HTTPS da API e do front-end no ambiente de produção.
 
 O serviço `migrate` aplica as migrations e a API inicia após sua conclusão. O processo Node roda como usuário sem privilégios. O proxy HTTPS no host pode encaminhar tráfego para `127.0.0.1:3333`. A variável `API_HOST_PORT` permite ajustar essa porta.
+
+### Ensaio de restauração
+
+O job `API / verify` usa o PostgreSQL 16 descartável do CI para ensaiar a restauração. Ele insere uma conta e uma tarefa de teste, gera um arquivo com `pg_dump -Fc`, cria um segundo banco e usa `pg_restore --single-transaction --exit-on-error`. O job confere a tarefa associada à conta e executa `prisma migrate status` no banco restaurado. O arquivo temporário fica no contêiner do job. A frequência dos backups de produção, o armazenamento e a retenção dependem da hospedagem escolhida.

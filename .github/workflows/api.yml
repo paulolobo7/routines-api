@@ -47,3 +47,25 @@ jobs:
       - run: pnpm test
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:browser
+      - name: Restaurar backup em um segundo banco descartável
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" sh -eu <<'SH'
+          psql -X -U routines -d routines_test -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+          INSERT INTO "user" (id, email, "updatedAt") VALUES ('restore-user', 'restore@example.org', now());
+          INSERT INTO task (id, "userId", title, "updatedAt") VALUES ('restore-task', 'restore-user', 'Backup CI', now());
+          COMMIT;
+          SQL
+          pg_dump -U routines -Fc -f /tmp/routines.dump routines_test
+          createdb -U routines routines_restore
+          pg_restore -U routines -d routines_restore --single-transaction --exit-on-error /tmp/routines.dump
+          restored=$(psql -X -U routines -d routines_restore -At -v ON_ERROR_STOP=1 <<'SQL'
+          SELECT t.title FROM task t JOIN "user" u ON u.id = t."userId"
+          WHERE t.id = 'restore-task' AND u.email = 'restore@example.org';
+          SQL
+          )
+          test "$restored" = 'Backup CI'
+          SH
+          DATABASE_URL=postgresql://routines:routines@localhost:5432/routines_restore pnpm exec prisma migrate status
