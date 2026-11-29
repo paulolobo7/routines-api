@@ -30,6 +30,11 @@ jobs:
       - run: curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:3333/health -o health.json
       - run: jq -e '.data.status == "ok"' health.json
       - run: docker compose exec -T db psql -U routines -d routines -c 'SELECT COUNT(*) FROM focus_session'
+      - name: Verificar encerramento por SIGTERM
+        run: |
+          container_id=$(docker compose ps -q api)
+          docker compose stop --timeout 10 api
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$container_id")" = 0
       - if: failure()
         run: docker compose logs --tail=80
       - if: always()
