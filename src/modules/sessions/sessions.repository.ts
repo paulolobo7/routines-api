@@ -3,12 +3,15 @@ import type { CreateSessionInput } from "./sessions.schema.js";
 
 export async function recordSession(userId: string, input: CreateSessionInput) {
   return prisma.$transaction(async (tx) => {
+    let incrementPomodoros = false;
     if (input.taskId) {
-      // Mantém a tarefa disponível até o registro e o incremento terminarem.
-      const [task] = await tx.$queryRaw<{ id: string }[]>`
-        SELECT id FROM task WHERE id = ${input.taskId} AND "userId" = ${userId} FOR KEY SHARE
+      // Serializa ciclos da mesma tarefa para avaliar o limite com os contadores atuais.
+      const [task] = await tx.$queryRaw<{ increment: boolean }[]>`
+        SELECT "pomodorosCompleted" < "pomodorosNeeded" AS increment
+        FROM task WHERE id = ${input.taskId} AND "userId" = ${userId} FOR UPDATE
       `;
       if (!task) return { status: "missing-task" } as const;
+      incrementPomodoros = task.increment;
     }
 
     const [session] = await tx.focusSession.createManyAndReturn({
@@ -21,7 +24,7 @@ export async function recordSession(userId: string, input: CreateSessionInput) {
       await tx.task.update({
         where: { id: input.taskId, userId },
         data: {
-          pomodorosCompleted: { increment: 1 },
+          pomodorosCompleted: { increment: incrementPomodoros ? 1 : 0 },
           timeSpentMinutes: { increment: input.durationMinutes },
         },
       });
