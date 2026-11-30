@@ -33,6 +33,12 @@ test("POST /sessions registra cada ciclo uma vez por usuário", async (t) => {
   assert.equal((await post("", input)).statusCode, 401);
   assert.equal((await post(owner, { ...input, durationMinutes: 0 })).statusCode, 400);
   assert.equal((await post(other, input)).statusCode, 404);
+  const offline = { ...input, taskId: null, completedAt: "2026-08-10T23:55:00-03:00", clientSessionId: randomUUID() };
+  assert.equal((await post(owner, { ...offline, completedAt: "2026-08-10" })).statusCode, 400);
+  const recorded = await post(owner, offline);
+  assert.equal(recorded.statusCode, 201);
+  assert.equal(recorded.json().data.completedAt, "2026-08-11T02:55:00.000Z");
+  assert.equal((await post(owner, offline)).statusCode, 409);
   const concurrent = await Promise.all([post(owner, input), post(owner, input)]);
   assert.deepEqual(concurrent.map(r => r.statusCode).sort(), [201, 409]);
   assert.equal((await post(other, { ...input, taskId: null })).statusCode, 201);
