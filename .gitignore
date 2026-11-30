@@ -8,3 +8,5 @@ src/generated/
 PLANO.md
 *.tsbuildinfo
 pnpm-debug.log*
+
+/docs/
