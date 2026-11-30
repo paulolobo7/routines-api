@@ -1,7 +1,6 @@
 node_modules
 .env
 .env.local
-.env.example
 dist/
 coverage/
 src/generated/
@@ -10,3 +9,6 @@ PLANO.md
 pnpm-debug.log*
 
 /docs/
+/aprendizado/
+/spec/
+/CLAUDE.md

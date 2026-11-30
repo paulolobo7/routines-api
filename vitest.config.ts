@@ -1,0 +1,9 @@
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    include: ["test/unit/**/*.test.mjs"],
+    restoreMocks: true,
+    setupFiles: ["test/unit/setup.mjs"],
+  },
+});

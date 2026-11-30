@@ -1,0 +1,41 @@
+name: Container
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - docker-compose.prod.yml
+      - .github/workflows/container.yml
+      - prisma/**
+      - package.json
+      - pnpm-lock.yaml
+      - src/**
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE_FILE: compose.yaml:docker-compose.prod.yml
+      POSTGRES_PASSWORD: temporary-ci-password
+      DATABASE_URL: postgresql://routines:temporary-ci-password@db:5432/routines
+      CLIENT_ORIGIN: https://web.example.org
+      BETTER_AUTH_URL: https://api.example.org
+      BETTER_AUTH_SECRET: ephemeral-secret-for-container-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --wait db
+      - run: docker compose up -d --build api
+      - run: curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:3333/health -o health.json
+      - run: jq -e '.data.status == "ok"' health.json
+      - run: docker compose exec -T db psql -U routines -d routines -c 'SELECT COUNT(*) FROM focus_session'
+      - name: Verificar encerramento por SIGTERM
+        run: |
+          container_id=$(docker compose ps -q api)
+          docker compose stop --timeout 10 api
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$container_id")" = 0
+      - if: failure()
+        run: docker compose logs --tail=80
+      - if: always()
+        run: docker compose down -v
