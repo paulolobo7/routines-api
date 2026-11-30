@@ -37,8 +37,12 @@ test("POST /sessions registra cada ciclo uma vez por usuário", async (t) => {
   assert.deepEqual(concurrent.map(r => r.statusCode).sort(), [201, 409]);
   assert.equal((await post(other, { ...input, taskId: null })).statusCode, 201);
   assert.equal((await post(owner, { ...input, clientSessionId: randomUUID(), type: "shortBreak" })).statusCode, 201);
+  await prisma.task.update({ where: { id: task.id }, data: { pomodorosNeeded: 2 } });
+  const more = await Promise.all(Array.from({ length: 2 }, () =>
+    post(owner, { ...input, clientSessionId: randomUUID() })));
+  assert.deepEqual(more.map(response => response.statusCode), [201, 201]);
   const updated = await prisma.task.findUniqueOrThrow({ where: { id: task.id } });
-  assert.equal(updated.pomodorosCompleted, 1);
-  assert.equal(updated.timeSpentMinutes, 25);
-  assert.equal(await prisma.focusSession.count({ where: { taskId: task.id } }), 2);
+  assert.equal(updated.pomodorosCompleted, 2);
+  assert.equal(updated.timeSpentMinutes, 75);
+  assert.equal(await prisma.focusSession.count({ where: { taskId: task.id } }), 4);
 });
