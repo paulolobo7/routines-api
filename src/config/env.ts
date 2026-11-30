@@ -13,7 +13,7 @@ const parsedEnv = envSchema.safeParse(process.env);
 
 if (!parsedEnv.success) {
   const invalidVariables = parsedEnv.error.issues
-    .map((issue) => issue.path.join("."))
+    .map((issue) => `${issue.path.join(".")} (${issue.message})`)
     .join(", ");
 
   throw new Error(`Variáveis de ambiente inválidas: ${invalidVariables}`);
