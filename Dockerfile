@@ -30,3 +30,10 @@ COPY --from=build /app/dist ./dist
 USER node
 EXPOSE 3333
 CMD ["node", "dist/server.js"]
+
+# No Render Free, o container aplica as migrations antes de abrir a porta HTTP.
+FROM migrate AS render
+ENV NODE_ENV=production PORT=3333
+COPY --from=build /app/dist ./dist
+EXPOSE 3333
+CMD ["/bin/sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node dist/server.js"]
