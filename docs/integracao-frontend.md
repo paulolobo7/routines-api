@@ -72,3 +72,12 @@ Exemplo de corpo para `POST /tasks/sync`:
 Validar a prévia contra os limites da API: título de 1 a 200 caracteres após trim, ID local de 1 a 64, 1 a 12 pomodoros planejados e concluídos entre zero e o planejado. Cada pedido aceita até 500 tarefas e 512 KiB. Dividir lotes maiores preservando os IDs. A resposta 200 traz `data.created`, `data.skipped` e `data.tasks` referentes ao lote. Após o último lote, chamar `GET /tasks` para incluir também as tarefas que a conta já tinha. Para preservar uma tarefa ativa, usar a correspondência entre `clientId` e `id` devolvida pela API antes da conversão do cliente, que hoje descarta `clientId`. [Schema](../src/modules/tasks/tasks.schema.ts) · [Rotas e limite do corpo](../src/modules/tasks/tasks.routes.ts)
 
 **Aceite.** Adiar mantém os dados de visitante. Uma falha no segundo lote permite retomar com os mesmos IDs, preservando as tarefas locais até a confirmação. Repetir a importação deve contabilizar duplicatas em `skipped` e manter uma única cópia de cada tarefa na conta.
+
+## Publicação do painel reestruturado
+
+Na [revisão d2fa8c9 do frontend](https://github.com/paulolobo7/routines/tree/d2fa8c9), o painel já consulta as estatísticas da conta, processa a fila por UUID, sincroniza as durações e oferece a importação das tarefas locais. O envio do horário depende da versão da API disponível no ambiente.
+
+1. Publicar primeiro a API com o limite de pomodoros e o campo opcional `completedAt`. O banco já possui a coluna. Clientes anteriores continuam usando a hora de recebimento.
+2. Verificar na API publicada que `POST /sessions` em `/docs` inclui o campo opcional. No ambiente de homologação, registrar um ciclo autenticado com horário conhecido, conferir o instante devolvido em UTC e reenviar o UUID para confirmar o 409.
+3. No frontend, acrescentar `completedAt?: string` a `SessionInput` e encaminhar o instante da fila no hook `useSessionSync` quando a hora real for conhecida. A conversão de filas legadas em `readQueue` hoje preenche esse valor com a hora de leitura. Preservar a ausência do horário nesses registros antigos.
+4. Validar pelo navegador o foco após a meia-noite, a troca de contas, as preferências em outro dispositivo e a importação repetida. Os critérios por fluxo estão nas seções acima.
