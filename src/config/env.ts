@@ -2,6 +2,8 @@ import { z } from "zod";
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]),
+  RESEND_API_KEY: z.string().min(1).optional(),
+  RESET_EMAIL_FROM: z.email().optional(),
   PORT: z.coerce.number().int().min(1).max(65_535),
   CLIENT_ORIGIN: z.url(),
   DATABASE_URL: z.url(),
@@ -9,7 +11,11 @@ const envSchema = z.object({
   BETTER_AUTH_URL: z.url(),
 });
 
-const parsedEnv = envSchema.safeParse(process.env);
+const parsedEnv = envSchema.safeParse({
+  ...process.env,
+  RESEND_API_KEY: process.env.RESEND_API_KEY || undefined,
+  RESET_EMAIL_FROM: process.env.RESET_EMAIL_FROM || undefined,
+});
 
 if (!parsedEnv.success) {
   const invalidVariables = parsedEnv.error.issues
