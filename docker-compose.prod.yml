@@ -16,6 +16,11 @@ services:
         condition: service_completed_successfully
     environment:
       NODE_ENV: production
+      GMAIL_CLIENT_ID: ${GMAIL_CLIENT_ID-}
+      GMAIL_CLIENT_SECRET: ${GMAIL_CLIENT_SECRET-}
+      GMAIL_REFRESH_TOKEN: ${GMAIL_REFRESH_TOKEN-}
+      RESEND_API_KEY: ${RESEND_API_KEY-}
+      RESET_EMAIL_FROM: ${RESET_EMAIL_FROM-}
       PORT: 3333
       DATABASE_URL: ${DATABASE_URL:?Informe a URL do PostgreSQL}
       CLIENT_ORIGIN: ${CLIENT_ORIGIN:?Informe a origem do front-end}
